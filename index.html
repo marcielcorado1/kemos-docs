@@ -1047,6 +1047,29 @@
       </div>
     </div>
 
+    <!-- SGP → WHATSAPP -->
+    <div class="nav-section" id="sec-sgp">
+      <div class="nav-section-label" onclick="toggleSection('sec-sgp')">SGP → WhatsApp</div>
+      <div class="nav-section-items">
+        <a class="nav-item" href="#sgp-overview" onclick="setActive(this)">Visão Geral</a>
+        <a class="nav-item" href="#sgp-config" onclick="setActive(this)">Configurando no SGP</a>
+        <a class="nav-item" href="#sgp-receive" onclick="setActive(this)">
+          Receber Aviso
+          <span class="method-badge badge-post">POST</span>
+        </a>
+        <a class="nav-item" href="#sgp-send-get" onclick="setActive(this)">
+          Consultar Envio
+          <span class="method-badge badge-get">GET</span>
+        </a>
+        <a class="nav-item" href="#sgp-sends-list" onclick="setActive(this)">
+          Listar Envios
+          <span class="method-badge badge-get">GET</span>
+        </a>
+        <a class="nav-item" href="#sgp-send-errors" onclick="setActive(this)">Status e Erros de Envio</a>
+        <a class="nav-item" href="#sgp-gateways" onclick="setActive(this)">Regras de Envio</a>
+      </div>
+    </div>
+
     <!-- WEBHOOKS -->
     <div class="nav-section" id="sec-wh">
       <div class="nav-section-label" onclick="toggleSection('sec-wh')">Webhooks</div>
@@ -1164,6 +1187,35 @@
 
         <p class="section-desc">O KemOS utiliza autenticação via <strong>API Key</strong> passada no header de cada requisição. Não há necessidade de tokens OAuth ou sessões.</p>
 
+        <h2>Escopos de chave</h2>
+        <p>Cada API Key tem um escopo, identificado pelo prefixo. Um endpoint só aceita chaves do seu escopo — uma chave do SGP não cria sub-tenants e uma chave de provisionamento não envia avisos do SGP (ambos respondem <code>401 INVALID_API_KEY</code>).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Prefixo</th>
+                <th>Escopo</th>
+                <th>Uso</th>
+                <th>Onde gerar</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>fc_live_</code></td>
+                <td>Provisionamento</td>
+                <td><a href="#prov-overview">Provisioning API</a> — revendedores e plataforma. Exige plano de revenda ativo</td>
+                <td>Configurações → Integrações → Chaves de API</td>
+              </tr>
+              <tr>
+                <td><code>fc_sgp_</code></td>
+                <td>SGP</td>
+                <td><a href="#sgp-overview">SGP → WhatsApp</a> — recebe avisos do SGP e consulta envios. Exige o módulo Zernio no plano</td>
+                <td>Avisos do SGP pelo WhatsApp (<code>/zernio/instancias/sgp</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <h2>Headers obrigatórios</h2>
         <p>Todas as requisições devem incluir os seguintes headers:</p>
 
@@ -1172,8 +1224,14 @@
           <div><strong>Nunca exponha sua API Key no frontend.</strong> Use sempre server-side — em n8n, backend próprio ou qualquer ambiente que não seja acessível pelo navegador do usuário final.</div>
         </div>
 
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Nos endpoints <a href="#sgp-overview">SGP → WhatsApp</a>, a chave <code>fc_sgp_</code> também pode ir em <code>Authorization: Bearer fc_sgp_...</code> (usado quando <code>X-API-Key</code> não é enviado). Aspas em volta do valor e espaços extras são ignorados. A Provisioning API aceita apenas <code>X-API-Key</code>.</div>
+        </div>
+
         <h2>Como gerar uma API Key</h2>
         <p>Acesse <strong>Configurações → Integrações → Chaves de API → Gerar Nova Chave</strong> no painel do KemOS. Defina um nome descritivo para identificar a origem da integração (ex: "SGP Produção", "n8n Billing").</p>
+        <p>Chaves do SGP (<code>fc_sgp_</code>) são geradas na tela <strong>Avisos do SGP pelo WhatsApp</strong> (<code>/zernio/instancias/sgp</code>), por um administrador da conta. O texto completo da chave é exibido <strong>uma única vez</strong>, na criação.</p>
 
         <div class="divider"></div>
 
@@ -1192,6 +1250,20 @@
           </div>
           <pre><code class="language-http">X-API-Key: sua-api-key-aqui
 Content-Type: application/json</code></pre>
+        </div>
+
+        <div style="margin-top:20px;">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">http headers — alternativa (só endpoints SGP)</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-http">Authorization: Bearer fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx
+Content-Type: application/json</code></pre>
+          </div>
         </div>
 
         <div style="margin-top:20px;">
@@ -1262,6 +1334,26 @@ Content-Type: application/json</code></pre>
                 <td><span class="method-badge-large badge-large-delete">DELETE</span></td>
                 <td><code>/provisioning/sub-tenants/{id}</code></td>
                 <td>Desativa o acesso ao Hub IA</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/whatsapp/sgp/{gateway_id}</code></td>
+                <td>Recebe um aviso de cobrança do SGP e envia pelo WhatsApp (<a href="#sgp-receive">detalhes</a>)</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sends/{send_id}</code></td>
+                <td>Consulta o status de um envio do SGP (<a href="#sgp-send-get">detalhes</a>)</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sends</code></td>
+                <td>Lista os envios recentes — sessão do painel (<a href="#sgp-sends-list">detalhes</a>)</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Regras de envio do SGP: listar, criar (<code>POST</code>), alterar (<code>PATCH /{id}</code>) e excluir (<code>DELETE /{id}</code>) — sessão do painel (<a href="#sgp-gateways">detalhes</a>)</td>
               </tr>
             </tbody>
           </table>
@@ -1878,6 +1970,1596 @@ curl "$BASE/provisioning/sub-tenants" \
     </div>
 
     <!-- ══════════════════════════════════
+         SGP → WHATSAPP — VISÃO GERAL
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-overview">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">Visão Geral</h1>
+        </div>
+
+        <p class="section-desc">A API SGP → WhatsApp recebe os avisos de cobrança que o <strong>SGP</strong> dispara pelo seu gateway HTTP genérico e os envia ao cliente pelo WhatsApp — pelo seu número na <strong>Zernio</strong> (modelo aprovado) ou por uma instância <strong>Evolution API</strong> do Disparador, com o PDF do boleto quando configurado.</p>
+
+        <h2>Como funciona</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <div class="step-title">Crie uma regra de envio</div>
+              <div class="step-desc">No painel, em <strong>Avisos do SGP pelo WhatsApp</strong> (<code>/zernio/instancias/sgp</code>), crie uma regra escolhendo o canal (<code>zernio</code> ou <code>evolution</code>). Cada regra tem um <code>gateway_id</code> e uma URL própria.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <div class="step-title">Gere uma chave <code>fc_sgp_</code></div>
+              <div class="step-desc">Na mesma tela, gere a API Key de escopo SGP. Ela só recebe avisos e consulta o status de um envio.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <div class="step-title">Cole a URL e a chave no SGP</div>
+              <div class="step-desc">O SGP faz um <code>POST</code> para a URL da regra a cada aviso. O KemOS valida, deduplica, coloca o envio na fila e responde na hora com um <code>send_id</code>.</div>
+            </div>
+          </div>
+        </div>
+
+        <h2>Envio assíncrono</h2>
+        <p>A resposta do <code>POST</code> só confirma que o aviso foi <strong>aceito e enfileirado</strong> (<code>"status": "queued"</code>) — não que a mensagem já chegou. O envio é tentado logo após a resposta e, se não terminar, por um worker que roda <strong>a cada minuto</strong>. No canal <code>evolution</code> cada instância envia no máximo <strong>8 avisos por minuto</strong>; o excedente é adiado automaticamente, sem perder tentativas. Acompanhe o resultado com <code>GET /api/v1/whatsapp/sends/{send_id}</code>.</p>
+
+        <h2>Deduplicação</h2>
+        <p>O mesmo aviso não é enviado duas vezes: <strong>mesmo telefone + mesma cobrança</strong> (o id no link <code>/public/cobranca/&lt;id&gt;</code>) dentro de <strong>24 horas</strong> retorna <code>"status": "duplicate"</code> com o <code>send_id</code> do envio original. A verificação vale para toda a conta e é <strong>compartilhada entre os canais Zernio e Evolution</strong> — duas regras diferentes não enviam a mesma cobrança ao mesmo número.</p>
+        <p>Bloqueiam um novo envio os envios anteriores na fila, enviados ou que falharam com resultado incerto (<code>SEND_UNCERTAIN</code>, <code>SEND_INTERRUPTED</code>). Um envio que falhou de forma definitiva (ex.: <code>RECIPIENT_INVALID</code>) <strong>não</strong> bloqueia: um novo aviso do SGP gera um novo envio.</p>
+
+        <h2>Recursos disponíveis</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Método</th>
+                <th>Endpoint</th>
+                <th>Auth</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/whatsapp/sgp/{gateway_id}</code></td>
+                <td>Chave <code>fc_sgp_</code></td>
+                <td>Recebe um aviso do SGP e enfileira o envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sends/{send_id}</code></td>
+                <td>Chave <code>fc_sgp_</code> ou sessão</td>
+                <td>Status de um envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sends</code></td>
+                <td>Sessão (admin)</td>
+                <td>Lista os envios recentes</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Sessão (admin)</td>
+                <td>Lista as regras de envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Sessão (admin)</td>
+                <td>Cria uma regra de envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-patch">PATCH</span></td>
+                <td><code>/whatsapp/sgp-gateways/{id}</code></td>
+                <td>Sessão (admin)</td>
+                <td>Altera uma regra de envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-delete">DELETE</span></td>
+                <td><code>/whatsapp/sgp-gateways/{id}</code></td>
+                <td>Sessão (admin)</td>
+                <td>Exclui uma regra (o histórico de envios é mantido)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warning">
+          <span class="callout-icon">⚠</span>
+          <div>A chave <code>fc_sgp_</code> fica guardada no SGP, um sistema de terceiro. Por isso ela <strong>só</strong> envia avisos e consulta um envio pelo <code>send_id</code> (sempre com telefone mascarado). Regras de envio e a lista de envios exigem <strong>sessão de administrador</strong> logado no KemOS; com uma API Key esses endpoints respondem <code>403 API_KEY_NOT_ALLOWED</code>.</div>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Disponível para contas com o módulo <strong>Zernio</strong> no plano. Conta suspensa por pendência de pagamento recebe <code>402 TENANT_SUSPENDED</code>; módulo fora do plano, <code>403 MODULE_NOT_ENABLED</code>.</div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Fluxo resumido</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">bash</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">BASE="https://app.kemsolucoes.com.br/api/v1"
+KEY="fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"
+GW="00000000-0000-0000-0000-000000000000"
+
+# 1. O SGP envia o aviso (resposta imediata)
+curl -X POST "$BASE/whatsapp/sgp/$GW" \
+  -H "X-API-Key: $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "...", "number": "11999999999"}'
+
+# 2. Consultar o resultado do envio
+curl "$BASE/whatsapp/sends/&lt;send_id&gt;" \
+  -H "X-API-Key: $KEY"</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         SGP → WHATSAPP — CONFIGURANDO NO SGP
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-config">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">Configurando no SGP</h1>
+        </div>
+
+        <p class="section-desc">Passo a passo para ligar o gateway HTTP genérico do SGP a uma regra de envio do KemOS.</p>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <div class="step-title">Copie a URL da regra</div>
+              <div class="step-desc">Na tela <strong>Avisos do SGP pelo WhatsApp</strong>, cada regra mostra a URL pronta. O formato é:<br><code>https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/{gateway_id}</code></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <div class="step-title">Configure o gateway no SGP</div>
+              <div class="step-desc">Método <code>POST</code>, corpo em JSON, campo do telefone = <code>number</code>, campo da mensagem = <code>text</code> e timeout de <code>60</code> segundos (o tempo máximo que o SGP espera).</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <div class="step-title">Adicione o header da chave</div>
+              <div class="step-desc"><code>X-API-Key: fc_sgp_...</code>. Se o SGP só permitir o header de autorização, use <code>Authorization: Bearer fc_sgp_...</code>. Aspas em volta do valor são toleradas.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <div class="step-title">Teste</div>
+              <div class="step-desc">Dispare um aviso de teste para o seu próprio número. A resposta deve ser <code>"status": "queued"</code>. Reenvie <strong>a mesma cobrança</strong> para o mesmo número: a resposta deve ser <code>"status": "duplicate"</code> — sinal de que a deduplicação está funcionando e o cliente não receberá a mensagem duas vezes.</div>
+            </div>
+          </div>
+        </div>
+
+        <h2>Texto esperado do SGP</h2>
+        <p>O KemOS extrai os campos do texto padrão do aviso de cobrança do SGP:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Como é extraído</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">nome</span></td>
+                <td>Trecho entre “bem” e a primeira vírgula, sem <code>*</code> (ex.: <code>*MARIA* *SILVA*</code> → <code>MARIA SILVA</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">vencimento</span></td>
+                <td>Texto entre <code>*</code> depois de “vencimento em”</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">valor</span></td>
+                <td>Texto entre <code>*</code> depois de “valor de”</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">link_cobranca</span></td>
+                <td>URL <code>https://…/public/cobranca/&lt;id&gt;</code> (a barra final é descartada). <strong>Sempre obrigatório</strong> — é a chave da deduplicação</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">id_cobranca</span></td>
+                <td>O <code>&lt;id&gt;</code> no fim do link da cobrança</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">boleto_pdf</span></td>
+                <td>O link da cobrança trocando <code>/public/cobranca/</code> por <code>/boleto/</code> e somando <code>.pdf</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">telefone</span></td>
+                <td>Dígitos de <code>number</code>. Com 10–11 dígitos recebe o DDI <code>55</code>; com 12–13 dígitos precisa começar com <code>55</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Os campos <code>delay</code> e <code>timeout</code> que o SGP inclui no corpo são ignorados. O corpo aceita no máximo <strong>32 KB</strong>.</div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Configuração do gateway</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "url": "https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000",
+  "do_post": 1,
+  "request_json": 1,
+  "timeout": 60,
+  "headers": {
+    "Content-Type": "application/json",
+    "X-API-Key": "fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "set_to": "number",
+  "set_msg": "text",
+  "delay": 20
+}</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Corpo enviado pelo SGP (exemplo fictício)</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "text": "Ola tudo bem *MARIA* *SILVA*, segue seu boleto com vencimento em *10/01/2027* no valor de *99.90*.\r\n\r\n*Boleto com PIX*: https://sgp.exemplo.com.br/public/cobranca/12345-EXEMPLO/\r\n\r\nO Sr(a) pode fazer o pagamento pelo link acima.",
+  "number": "11999999999",
+  "delay": 20,
+  "timeout": 60
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         POST — Receber Aviso do SGP
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-receive">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-post">POST</span>
+            Receber Aviso do SGP
+          </h1>
+          <div class="endpoint-url">/api/v1/whatsapp/sgp/{gateway_id}</div>
+        </div>
+
+        <p class="section-desc">Endpoint chamado pelo SGP a cada aviso de cobrança. Valida a chave, lê a regra de envio, extrai os campos do texto, deduplica e enfileira o envio. Responde em poucos segundos, sem esperar a entrega no WhatsApp.</p>
+
+        <h2>Headers</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Header</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>X-API-Key</code></td>
+                <td><span class="req-badge req-yes">✅ Sim*</span></td>
+                <td>Chave de escopo SGP (<code>fc_sgp_...</code>) da mesma conta dona da regra</td>
+              </tr>
+              <tr>
+                <td><code>Authorization</code></td>
+                <td><span class="req-badge req-no">Alternativa</span></td>
+                <td><code>Bearer fc_sgp_...</code> — usado só quando <code>X-API-Key</code> não é enviado</td>
+              </tr>
+              <tr>
+                <td><code>Content-Type</code></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td><code>application/json</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Path parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">gateway_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>Id da regra de envio. A regra precisa estar <strong>ativa</strong> e pertencer à conta da chave</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Parâmetros do body</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">text</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Texto do aviso gerado pelo SGP (ver <a href="#sgp-config">Texto esperado do SGP</a>). Precisa conter o link da cobrança e os campos que a regra usa</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">number</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Telefone do cliente com DDD (com ou sem DDI 55). Caracteres que não são dígitos são removidos</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">delay</span>, <span class="param-name">timeout</span></td>
+                <td><span class="param-type">number</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Enviados pelo SGP; ignorados</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Validações por canal</h2>
+        <p><strong>Zernio:</strong> todos os campos usados nas variáveis do modelo precisam estar no texto; com <code>header_document: "boleto_pdf"</code>, o PDF do boleto também. O modelo aprovado é conferido na Zernio — modelo não aprovado ou com documento no topo sem o PDF do boleto é recusado (<code>409</code>), para nunca enviar o PDF de exemplo do modelo.</p>
+        <p><strong>Evolution:</strong> no modo <code>personalizada</code>, os campos usados como <code>{placeholder}</code> precisam estar no texto. Com <code>enviar_pdf: true</code>, o link do PDF precisa ser <code>https</code>, no mesmo endereço do link da cobrança e com caminho <code>/boleto/&lt;id&gt;.pdf</code>. A mensagem final tem no máximo <strong>4.096 caracteres</strong>.</p>
+
+        <h2>Respostas de sucesso</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>HTTP</th>
+                <th><code>status</code></th>
+                <th>Significado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="status-chip status-2xx">200</span></td>
+                <td><code>queued</code></td>
+                <td>Aviso aceito e envio enfileirado. <code>data</code> traz <code>send_id</code>, <code>phone</code> (normalizado) e <code>template</code> (Zernio) ou <code>canal: "evolution"</code></td>
+              </tr>
+              <tr>
+                <td><span class="status-chip status-2xx">200</span></td>
+                <td><code>duplicate</code></td>
+                <td>Mesmo telefone + mesma cobrança nas últimas 24 h. Nada é enviado; <code>data.send_id</code> é o do envio original</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de erro</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>HTTP</th>
+                <th>Código</th>
+                <th>Quando</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="error-code error-4xx">400</span></td>
+                <td><code>INVALID_JSON</code></td>
+                <td>Corpo não é JSON válido</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">400</span></td>
+                <td><code>INVALID_BODY</code></td>
+                <td>Não foi possível ler o corpo da requisição</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">401</span></td>
+                <td><code>INVALID_API_KEY</code></td>
+                <td>Chave ausente, inválida, revogada ou de outro escopo (ex.: <code>fc_live_</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">402</span></td>
+                <td><code>TENANT_SUSPENDED</code></td>
+                <td>Conta suspensa por pendência de pagamento</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">403</span></td>
+                <td><code>MODULE_NOT_ENABLED</code></td>
+                <td>Módulo Zernio não liberado no plano da conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">404</span></td>
+                <td><code>GATEWAY_NOT_FOUND</code></td>
+                <td><code>gateway_id</code> inválido, inexistente, inativo ou de outra conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>GATEWAY_MISCONFIGURED</code></td>
+                <td>Regra sem variáveis válidas (Zernio) ou sem instância/mensagem (Evolution)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>WHATSAPP_NOT_CONNECTED</code></td>
+                <td>Zernio: integração não configurada na conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>TEMPLATE_NOT_APPROVED</code></td>
+                <td>Zernio: o modelo da regra não está aprovado para o idioma</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>HEADER_DOCUMENT_REQUIRED</code></td>
+                <td>Zernio: o modelo tem documento no topo e a regra não envia o PDF do boleto</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>INSTANCE_NOT_FOUND</code></td>
+                <td>Evolution: a instância da regra não existe mais</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">413</span></td>
+                <td><code>PAYLOAD_TOO_LARGE</code></td>
+                <td>Corpo maior que 32 KB</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>SGP_TEXT_UNPARSEABLE</code></td>
+                <td><code>text</code> ausente/vazio ou sem um campo exigido (link da cobrança, nome, vencimento, valor…). <code>field: "text"</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>INVALID_PHONE</code></td>
+                <td>Telefone fora do formato aceito. <code>field: "number"</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>BOLETO_PDF_INVALID</code></td>
+                <td>Evolution: link do PDF fora do <code>https</code> ou de outro endereço que não o do link da cobrança</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>MESSAGE_TOO_LONG</code></td>
+                <td>Evolution: mensagem final com mais de 4.096 caracteres</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">429</span></td>
+                <td><code>RATE_LIMITED</code></td>
+                <td>Mais de 120 requisições por minuto com a mesma chave</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">503</span></td>
+                <td><code>UNAVAILABLE</code></td>
+                <td>Falha temporária (leitura da regra, fila, verificação). Pode reenviar — a deduplicação evita envio duplo</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">503</span></td>
+                <td><code>CHECK_FAILED</code></td>
+                <td>Não foi possível verificar o plano da conta agora</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="try-it">
+          <button class="try-it-toggle" onclick="toggleTryIt(this)">
+            <span>&#9658;</span><span class="chevron"></span> Testar endpoint
+          </button>
+          <div class="try-it-panel">
+            <div class="try-field">
+              <label>X-API-Key</label>
+              <input type="text" placeholder="fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx" />
+            </div>
+            <div class="try-field">
+              <label>Body (JSON)</label>
+              <textarea>{"text":"Ola tudo bem *MARIA* *SILVA*, segue seu boleto com vencimento em *10/01/2027* no valor de *99.90*. https://sgp.exemplo.com.br/public/cobranca/12345-EXEMPLO/","number":"11999999999"}</textarea>
+            </div>
+            <button class="try-submit">Enviar requisição</button>
+            <p class="try-it-note">Interface demonstrativa — nenhuma requisição real é enviada por esta página.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X POST \
+  https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000 \
+  -H "X-API-Key: fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Ola tudo bem *MARIA* *SILVA*, segue seu boleto com vencimento em *10/01/2027* no valor de *99.90*. https://sgp.exemplo.com.br/public/cobranca/12345-EXEMPLO/",
+    "number": "11999999999"
+  }'
+
+# Alternativa com Authorization
+#  -H "Authorization: Bearer fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Respostas</p>
+
+        <div class="resp-tabs">
+          <button class="resp-tab active" onclick="switchTab(this, 'r-sgp-queued')">200 <span class="tag-ok">QUEUED</span></button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-sgp-queued-evo')">200 <span class="tag-ok">EVOLUTION</span></button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-sgp-duplicate')">200 <span class="tag-ok">DUPLICATE</span></button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-sgp-422')">422</button>
+        </div>
+
+        <div id="r-sgp-queued" class="resp-tab-content active">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": true,
+  "status": "queued",
+  "data": {
+    "send_id": "00000000-0000-0000-0000-000000000001",
+    "phone": "5511999999999",
+    "template": "aviso_boleto_exemplo"
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-sgp-queued-evo" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": true,
+  "status": "queued",
+  "data": {
+    "send_id": "00000000-0000-0000-0000-000000000001",
+    "phone": "5511999999999",
+    "canal": "evolution"
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-sgp-duplicate" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": true,
+  "status": "duplicate",
+  "data": {
+    "send_id": "00000000-0000-0000-0000-000000000001"
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-sgp-422" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "SGP_TEXT_UNPARSEABLE",
+    "message": "Link da cobrança não encontrado no texto",
+    "field": "text"
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         GET — Consultar Envio
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-send-get">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-get">GET</span>
+            Consultar Envio
+          </h1>
+          <div class="endpoint-url">/api/v1/whatsapp/sends/{send_id}</div>
+        </div>
+
+        <p class="section-desc">Retorna o status de um envio pelo <code>send_id</code> devolvido no <code>POST</code>. Aceita a chave <code>fc_sgp_</code> (<code>X-API-Key</code> ou <code>Authorization: Bearer</code>) ou a sessão de um administrador. Só retorna envios da própria conta; o telefone vem sempre mascarado.</p>
+
+        <h2>Path parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">send_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>Id do envio retornado no <code>POST /whatsapp/sgp/{gateway_id}</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Campos da resposta</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">send_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>Id do envio</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">status</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><code>queued</code>, <code>sent</code>, <code>failed</code> ou <code>duplicate</code> (ver <a href="#sgp-send-errors">Status e Erros de Envio</a>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">phone</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>Telefone mascarado: 5 primeiros e 4 últimos dígitos (ex.: <code>55119****9999</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">canal</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><code>zernio</code> ou <code>evolution</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">template</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Nome do modelo (canal Zernio)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">zernio_message_id</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Id da mensagem na Zernio, quando enviada</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">evolution_message_id</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Id da mensagem na Evolution API, quando enviada</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">error_code</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Código do último erro (também presente em <code>queued</code> aguardando nova tentativa e em <code>sent</code> com aviso, como <code>PDF_NOT_SENT</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">error</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Descrição legível do erro</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">duplicate_of</span></td>
+                <td><span class="param-type">uuid | null</span></td>
+                <td>Em registros <code>duplicate</code>, o envio original</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">attempts</span></td>
+                <td><span class="param-type">integer</span></td>
+                <td>Tentativas de envio feitas</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">next_attempt_at</span></td>
+                <td><span class="param-type">datetime | null</span></td>
+                <td>Próxima tentativa agendada (só quando <code>status</code> é <code>queued</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">evocrm_status</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Registro no Evo CRM da conta: <code>pending</code>, <code>done</code>, <code>failed</code>, <code>skipped</code> ou <code>null</code> (regra não registra)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">created_at</span>, <span class="param-name">sent_at</span></td>
+                <td><span class="param-type">datetime</span></td>
+                <td>Recebimento do aviso e envio da mensagem (<code>sent_at</code> é <code>null</code> até enviar)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">200 OK</span>
+          <span class="status-chip status-4xx">401 INVALID_API_KEY</span>
+          <span class="status-chip status-4xx">404 SEND_NOT_FOUND</span>
+          <span class="status-chip status-5xx">503 UNAVAILABLE</span>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X GET \
+  https://app.kemsolucoes.com.br/api/v1/whatsapp/sends/00000000-0000-0000-0000-000000000001 \
+  -H "X-API-Key: fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 200</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": {
+    "send_id": "00000000-0000-0000-0000-000000000001",
+    "status": "sent",
+    "phone": "55119****9999",
+    "canal": "evolution",
+    "template": null,
+    "zernio_message_id": null,
+    "evolution_message_id": "EXEMPLO0000000000",
+    "error": null,
+    "error_code": null,
+    "duplicate_of": null,
+    "attempts": 1,
+    "next_attempt_at": null,
+    "evocrm_status": null,
+    "created_at": "2027-01-05T12:00:00Z",
+    "sent_at": "2027-01-05T12:00:04Z"
+  }
+}</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 404</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "SEND_NOT_FOUND",
+    "message": "Envio não encontrado."
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         GET — Listar Envios
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-sends-list">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-get">GET</span>
+            Listar Envios
+          </h1>
+          <div class="endpoint-url">/api/v1/whatsapp/sends</div>
+        </div>
+
+        <p class="section-desc">Lista os envios mais recentes da conta (mais novos primeiro), com telefone mascarado. Usado pela tela de monitoramento do painel: exige <strong>sessão de administrador</strong> — a chave <code>fc_sgp_</code> é recusada com <code>403 API_KEY_NOT_ALLOWED</code>.</p>
+
+        <h2>Query parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Padrão</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">limit</span></td>
+                <td><span class="param-type">integer</span></td>
+                <td><code>50</code></td>
+                <td>Quantidade de envios (1 a 200). Não há paginação: retorna os <code>limit</code> mais recentes</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">gateway_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>—</td>
+                <td>Filtra pela regra de envio. UUID inválido → <code>422 VALIDATION_ERROR</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Campos de cada item</h2>
+        <p>Os mesmos de <a href="#sgp-send-get">Consultar Envio</a>, exceto <code>duplicate_of</code> e <code>next_attempt_at</code>, mais:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">gateway_id</span></td>
+                <td><span class="param-type">uuid | null</span></td>
+                <td>Regra que recebeu o aviso (<code>null</code> se a regra foi excluída)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">cobranca_id</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>Id da cobrança extraído do link do SGP</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">evocrm_error</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Motivo da falha no registro do Evo CRM</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">200 OK</span>
+          <span class="status-chip status-4xx">401 UNAUTHORIZED</span>
+          <span class="status-chip status-4xx">403 API_KEY_NOT_ALLOWED</span>
+          <span class="status-chip status-4xx">422 VALIDATION_ERROR</span>
+          <span class="status-chip status-5xx">503 UNAVAILABLE</span>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição (sessão do painel)</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">http</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-http">GET /api/v1/whatsapp/sends?limit=20&amp;gateway_id=00000000-0000-0000-0000-000000000000
+Cookie: (sessão do administrador logado)</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 200</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": [
+    {
+      "send_id": "00000000-0000-0000-0000-000000000001",
+      "gateway_id": "00000000-0000-0000-0000-000000000000",
+      "status": "failed",
+      "phone": "55119****9999",
+      "cobranca_id": "12345-EXEMPLO",
+      "canal": "zernio",
+      "template": "aviso_boleto_exemplo",
+      "zernio_message_id": null,
+      "evolution_message_id": null,
+      "error_code": "TEMPLATE_PARAMS_REJECTED",
+      "error": "Variáveis do modelo recusadas",
+      "attempts": 1,
+      "evocrm_status": null,
+      "evocrm_error": null,
+      "created_at": "2027-01-05T12:00:00Z",
+      "sent_at": null
+    }
+  ]
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         SGP — STATUS E ERROS DE ENVIO
+    ══════════════════════════════════ -->
+    <div class="doc-section no-code" id="sgp-send-errors">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">Status e Erros de Envio</h1>
+        </div>
+
+        <p class="section-desc">Depois do <code>POST</code>, o envio segue de forma assíncrona. Estes são os valores de <code>status</code> e <code>error_code</code> retornados em <code>/whatsapp/sends</code>.</p>
+
+        <h2>Status</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Significado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="event-badge">queued</span></td>
+                <td>Na fila, sendo enviado agora ou aguardando nova tentativa (<code>next_attempt_at</code>). O estado interno de envio em andamento também aparece como <code>queued</code></td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">sent</span></td>
+                <td>Mensagem aceita pela Zernio ou pela Evolution API. Pode vir com <code>error_code</code> informativo (<code>PDF_NOT_SENT</code>, <code>NO_MESSAGE_ID</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">failed</span></td>
+                <td>Falha definitiva ou tentativas esgotadas. Veja <code>error_code</code></td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">duplicate</span></td>
+                <td>Aviso repetido (mesmo telefone + cobrança em 24 h); nada foi enviado. <code>duplicate_of</code> aponta o original</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Novas tentativas</h2>
+        <p>Erros marcados como <strong>repetível</strong> voltam para a fila com espera de 30 s, 2 min, 5 min e 15 min, até <strong>5 tentativas</strong>; esgotadas, o envio fica <code>failed</code>. No canal Evolution, o adiamento pelo limite de 8 envios por minuto da instância <strong>não</strong> conta como tentativa. Erros de resultado incerto nunca são repetidos automaticamente, para não duplicar a mensagem.</p>
+
+        <h2>Códigos de erro do envio</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Canal</th>
+                <th>Repete?</th>
+                <th>Significado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>RATE_LIMITED</code></td>
+                <td>Ambos</td>
+                <td>Sim</td>
+                <td>Limite de mensagens atingido no provedor (429)</td>
+              </tr>
+              <tr>
+                <td><code>SEND_UNCERTAIN</code></td>
+                <td>Ambos</td>
+                <td>Não</td>
+                <td>O pedido saiu e não houve confirmação (timeout, conexão caída, erro 5xx sem motivo). A mensagem <strong>pode</strong> ter sido entregue — confira antes de reenviar. Bloqueia novo aviso da mesma cobrança por 24 h</td>
+              </tr>
+              <tr>
+                <td><code>SEND_INTERRUPTED</code></td>
+                <td>Ambos</td>
+                <td>Não</td>
+                <td>Envio interrompido antes da confirmação. Mesmo tratamento de <code>SEND_UNCERTAIN</code></td>
+              </tr>
+              <tr>
+                <td><code>INVALID_SEND</code></td>
+                <td>Ambos</td>
+                <td>Não</td>
+                <td>Dados do envio incompletos ou indisponíveis</td>
+              </tr>
+              <tr>
+                <td><code>ZERNIO_UNAVAILABLE</code></td>
+                <td>Zernio</td>
+                <td>Sim</td>
+                <td>Não foi possível conectar à Zernio (o pedido não saiu)</td>
+              </tr>
+              <tr>
+                <td><code>ZERNIO_ERROR</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Zernio respondeu 5xx com código de erro explícito</td>
+              </tr>
+              <tr>
+                <td><code>ZERNIO_REJECTED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Zernio recusou o envio (inclui limite do plano da Zernio)</td>
+              </tr>
+              <tr>
+                <td><code>WHATSAPP_NOT_CONNECTED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Integração Zernio não configurada, chave inválida ou sem acesso à conta</td>
+              </tr>
+              <tr>
+                <td><code>TEMPLATE_NOT_APPROVED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Modelo aprovado não encontrado (confira nome e idioma)</td>
+              </tr>
+              <tr>
+                <td><code>TEMPLATE_CHECK_UNAVAILABLE</code></td>
+                <td>Zernio</td>
+                <td>Sim</td>
+                <td>Não foi possível conferir o modelo na Zernio antes de enviar</td>
+              </tr>
+              <tr>
+                <td><code>TEMPLATE_PARAMS_REJECTED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Variáveis do modelo recusadas</td>
+              </tr>
+              <tr>
+                <td><code>HEADER_MEDIA_REJECTED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Documento do topo (PDF do boleto) recusado</td>
+              </tr>
+              <tr>
+                <td><code>HEADER_DOCUMENT_REQUIRED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>O modelo tem documento no topo e o envio não tem o PDF do boleto — não enviado, para não sair o PDF de exemplo</td>
+              </tr>
+              <tr>
+                <td><code>RECIPIENT_BLOCKED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>O contato não aceita mensagens da empresa</td>
+              </tr>
+              <tr>
+                <td><code>EVOGO_UNAVAILABLE</code></td>
+                <td>Evolution</td>
+                <td>Sim</td>
+                <td>Não foi possível conectar à Evolution API ou ler a instância (o pedido não saiu)</td>
+              </tr>
+              <tr>
+                <td><code>EVOGO_REJECTED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>A Evolution API recusou o envio (demais 4xx)</td>
+              </tr>
+              <tr>
+                <td><code>INSTANCE_DISCONNECTED</code></td>
+                <td>Evolution</td>
+                <td>Sim</td>
+                <td>Instância desconectada do WhatsApp. Reconecte (QR code) no Disparador</td>
+              </tr>
+              <tr>
+                <td><code>INSTANCE_NOT_FOUND</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Instância excluída ou inexistente</td>
+              </tr>
+              <tr>
+                <td><code>INSTANCE_UNAUTHORIZED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Token da instância recusado — reconecte a instância</td>
+              </tr>
+              <tr>
+                <td><code>RECIPIENT_INVALID</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Número sem WhatsApp ou inválido</td>
+              </tr>
+              <tr>
+                <td><code>RECIPIENT_BLACKLISTED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Telefone na blacklist da conta (pediu para não receber)</td>
+              </tr>
+              <tr>
+                <td><code>MEDIA_REJECTED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>PDF do boleto recusado ou link do PDF não permitido</td>
+              </tr>
+              <tr>
+                <td><code>TENANT_BLOCKED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Envio bloqueado pelo plano da conta (suspensa ou módulo fora do plano)</td>
+              </tr>
+              <tr>
+                <td><code>TENANT_CHECK_FAILED</code></td>
+                <td>Evolution</td>
+                <td>Sim</td>
+                <td>Não foi possível verificar o plano ou a blacklist da conta</td>
+              </tr>
+              <tr>
+                <td><code>PDF_NOT_SENT</code></td>
+                <td>Evolution</td>
+                <td>—</td>
+                <td>Com <code>status: "sent"</code>: o texto foi enviado, mas o PDF do boleto não. Não é repetido (repetir duplicaria o texto)</td>
+              </tr>
+              <tr>
+                <td><code>NO_MESSAGE_ID</code></td>
+                <td>Ambos</td>
+                <td>—</td>
+                <td>Com <code>status: "sent"</code>: o provedor aceitou o envio, mas não devolveu o id da mensagem</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Mensagem com PDF (Evolution)</h2>
+        <p>Com <code>enviar_pdf: true</code>, uma mensagem de até <strong>1.024 caracteres</strong> vai como legenda do PDF (uma só mensagem). Mensagens maiores saem em duas partes: primeiro o texto, depois o PDF sem legenda — se só o PDF falhar, o envio fica <code>sent</code> com <code>PDF_NOT_SENT</code>.</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         SGP — REGRAS DE ENVIO
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-gateways">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">Regras de Envio</h1>
+          <div class="endpoint-url">/api/v1/whatsapp/sgp-gateways</div>
+        </div>
+
+        <p class="section-desc">As regras de envio (gateways) definem por onde e como cada aviso do SGP é enviado. São gerenciadas na tela <strong>Avisos do SGP pelo WhatsApp</strong> e por estes endpoints, que exigem <strong>sessão de administrador</strong> (owner/admin) logado no KemOS — a chave <code>fc_sgp_</code> é recusada com <code>403 API_KEY_NOT_ALLOWED</code>. Limite de <strong>50 regras</strong> por conta.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Método</th>
+                <th>Endpoint</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Lista as regras (mais antigas primeiro), cada uma com a <code>url</code> pronta para o SGP</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Cria uma regra. Responde <code>201</code> com <code>data</code>, <code>data.sgp_config</code> e <code>warnings</code></td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-patch">PATCH</span></td>
+                <td><code>/whatsapp/sgp-gateways/{id}</code></td>
+                <td>Altera só os campos enviados (inclusive o canal). Responde <code>200</code> no mesmo formato do POST</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-delete">DELETE</span></td>
+                <td><code>/whatsapp/sgp-gateways/{id}</code></td>
+                <td>Exclui a regra; o histórico de envios é mantido (com <code>gateway_id</code> nulo). Responde <code>{"ok": true, "data": {"id": "..."}}</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Campos comuns</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">name</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Nome da regra (até 120 caracteres)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">canal</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td><code>"zernio"</code> (padrão) ou <code>"evolution"</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">active</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Regra ativa (padrão <code>true</code>). Regra inativa responde <code>404</code> ao SGP</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">register_in_evocrm</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Registra o aviso enviado no Evo CRM da conta, se a integração estiver configurada (padrão <code>false</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Canal <code>zernio</code></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">zernio_account_id</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Id da conta WhatsApp na Zernio (letras, números, <code>_</code> e <code>-</code>, até 100)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">template_name</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Nome do modelo aprovado (minúsculas, números e <code>_</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">template_language</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Idioma do modelo (padrão <code>pt_BR</code>; ex.: <code>en_US</code>, <code>es</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">params</span></td>
+                <td><span class="param-type">string[]</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Campos do SGP para as variáveis <code>{{1}}</code>, <code>{{2}}</code>… do modelo, na ordem (1 a 20). Valores: <code>nome</code>, <code>vencimento</code>, <code>valor</code>, <code>link_cobranca</code>, <code>boleto_pdf</code>, <code>telefone</code>, <code>id_cobranca</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">header_document</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td><code>"boleto_pdf"</code> se o modelo tem documento no topo (vai o PDF do boleto) ou <code>null</code> se não tem. Obrigatório e explícito na criação</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">header_document_confirmed_none</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Se a Zernio não puder ser consultada ao salvar, salvar com <code>header_document: null</code> exige <code>true</code> aqui (senão <code>422 HEADER_DOCUMENT_UNVERIFIED</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Ao salvar, o modelo é conferido na Zernio. Bloqueia: modelo não aprovado e modelo com documento no topo sem <code>"boleto_pdf"</code>. Só gera <code>warnings</code>: número de variáveis diferente de <code>params</code> e <code>"boleto_pdf"</code> num modelo sem documento.</p>
+
+        <h2>Canal <code>evolution</code></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">evolution_instance_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Instância Evolution API (não oficial) da conta, cadastrada no Disparador. Precisa estar conectada para uma regra ativa</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">mensagem_modo</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td><code>"texto_sgp"</code> (envia o texto do SGP como veio) ou <code>"personalizada"</code> (usa <code>mensagem_texto</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">mensagem_texto</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-no">Se personalizada</span></td>
+                <td>Até 2.000 caracteres. Placeholders aceitos: <code>{nome}</code> <code>{vencimento}</code> <code>{valor}</code> <code>{link_cobranca}</code> <code>{boleto_pdf}</code> <code>{telefone}</code> <code>{id_cobranca}</code>. Qualquer outro <code>{campo}</code> é recusado</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">enviar_pdf</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Envia também o PDF do boleto (padrão <code>false</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Campos da resposta</h2>
+        <p>Cada regra retorna <code>id</code>, <code>name</code>, <code>canal</code>, <code>zernio_account_id</code>, <code>template_name</code>, <code>template_language</code>, <code>params</code>, <code>header_document</code>, <code>evolution_instance_id</code>, <code>mensagem_modo</code>, <code>mensagem_texto</code>, <code>enviar_pdf</code>, <code>register_in_evocrm</code>, <code>active</code>, <code>created_at</code>, <code>updated_at</code> e <code>url</code> (a URL para colar no SGP). Campos do outro canal vêm <code>null</code>. POST e PATCH incluem também <code>data.sgp_config</code> (configuração pronta do gateway, ver <a href="#sgp-config">Configurando no SGP</a>) e <code>warnings</code> (lista de avisos, pode ser vazia).</p>
+
+        <h2>Códigos de erro</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>HTTP</th>
+                <th>Código</th>
+                <th>Quando</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="error-code error-4xx">401</span></td>
+                <td><code>UNAUTHORIZED</code></td>
+                <td>Sem sessão</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">403</span></td>
+                <td><code>API_KEY_NOT_ALLOWED</code></td>
+                <td>Requisição com API Key (só sessão é aceita)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">403</span></td>
+                <td><code>FORBIDDEN_ROLE</code>, <code>MODULE_NOT_ENABLED</code></td>
+                <td>Usuário não é admin/owner ou o módulo Zernio não está no plano</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">404</span></td>
+                <td><code>GATEWAY_NOT_FOUND</code></td>
+                <td>PATCH/DELETE: regra inexistente ou de outra conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>LIMIT_REACHED</code></td>
+                <td>Conta já tem 50 regras</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>TEMPLATE_NOT_APPROVED</code></td>
+                <td>Zernio: modelo aprovado (nome + idioma) não encontrado na conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>INSTANCE_DISCONNECTED</code></td>
+                <td>Evolution: instância desconectada ao salvar uma regra ativa (numa regra inativa vira <code>warning</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>VALIDATION_ERROR</code></td>
+                <td>Campo inválido ou ausente; <code>error.field</code> indica qual. PATCH sem nenhum campo: <code>"Nada para alterar"</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>HEADER_DOCUMENT_REQUIRED</code></td>
+                <td>Zernio: modelo com documento no topo e <code>header_document</code> diferente de <code>"boleto_pdf"</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>HEADER_DOCUMENT_UNVERIFIED</code></td>
+                <td>Zernio: modelo não pôde ser conferido e faltou <code>header_document_confirmed_none: true</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>INSTANCE_NOT_FOUND</code></td>
+                <td>Evolution: instância não encontrada nesta conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>INSTANCE_NOT_ALLOWED</code></td>
+                <td>Evolution: a instância escolhida não é do tipo Evolution (não oficial)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">500</span></td>
+                <td><code>INTERNAL</code></td>
+                <td>Não foi possível salvar ou excluir a regra</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">503</span></td>
+                <td><code>UNAVAILABLE</code></td>
+                <td>Falha temporária ao ler, salvar ou verificar a instância</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Body do POST</p>
+
+        <div class="resp-tabs">
+          <button class="resp-tab active" onclick="switchTab(this, 'r-gw-zernio')">zernio</button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-gw-evolution')">evolution</button>
+        </div>
+
+        <div id="r-gw-zernio" class="resp-tab-content active">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "name": "Boletos — Zernio",
+  "canal": "zernio",
+  "zernio_account_id": "conta-exemplo",
+  "template_name": "aviso_boleto_exemplo",
+  "template_language": "pt_BR",
+  "params": ["nome", "vencimento", "valor", "link_cobranca"],
+  "header_document": "boleto_pdf",
+  "active": true
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-gw-evolution" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "name": "Boletos — Evolution",
+  "canal": "evolution",
+  "evolution_instance_id": "00000000-0000-0000-0000-000000000002",
+  "mensagem_modo": "personalizada",
+  "mensagem_texto": "Olá, {nome}! Seu boleto com vencimento em {vencimento} no valor de R$ {valor} está disponível.\n\nPague pelo link: {link_cobranca}",
+  "enviar_pdf": true,
+  "active": true
+}</code></pre>
+          </div>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 201</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "name": "Boletos — Evolution",
+    "canal": "evolution",
+    "zernio_account_id": null,
+    "template_name": null,
+    "template_language": "pt_BR",
+    "params": [],
+    "header_document": null,
+    "evolution_instance_id": "00000000-0000-0000-0000-000000000002",
+    "mensagem_modo": "personalizada",
+    "mensagem_texto": "Olá, {nome}! ...",
+    "enviar_pdf": true,
+    "register_in_evocrm": false,
+    "active": true,
+    "created_at": "2027-01-05T12:00:00Z",
+    "updated_at": "2027-01-05T12:00:00Z",
+    "url": "https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000",
+    "sgp_config": {
+      "url": "https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000",
+      "do_post": 1,
+      "request_json": 1,
+      "timeout": 60,
+      "headers": {
+        "Content-Type": "application/json",
+        "X-API-Key": "CHAVE_DE_API_DO_KEMOS"
+      },
+      "set_to": "number",
+      "set_msg": "text",
+      "delay": 20
+    }
+  },
+  "warnings": []
+}</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Erro 422 — validação</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Campo(s) desconhecido(s) na mensagem: {cpf}. Use {nome} {vencimento} {valor} {link_cobranca} {boleto_pdf} {telefone} {id_cobranca}",
+    "field": "mensagem_texto"
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
          WEBHOOKS — VISÃO GERAL
     ══════════════════════════════════ -->
     <div class="doc-section" id="wh-overview">
@@ -2137,9 +3819,22 @@ def validate_webhook(body: bytes, secret: str, sig: str) -> bool:
                 <td>Internal Server Error</td>
                 <td>Erro no servidor — abra um ticket de suporte</td>
               </tr>
+              <tr>
+                <td><span class="error-code error-5xx">503</span></td>
+                <td>Service Unavailable</td>
+                <td>Falha temporária — tente novamente em instantes</td>
+              </tr>
             </tbody>
           </table>
         </div>
+
+        <h2>SGP → WhatsApp</h2>
+        <p>Os endpoints do SGP usam o mesmo envelope (<code>error.field</code> aparece quando o erro é de um campo específico) e códigos próprios:</p>
+        <ul>
+          <li><a href="#sgp-receive">Receber Aviso</a> — erros do <code>POST</code> do SGP (<code>INVALID_API_KEY</code>, <code>GATEWAY_NOT_FOUND</code>, <code>SGP_TEXT_UNPARSEABLE</code>, <code>INVALID_PHONE</code>, <code>BOLETO_PDF_INVALID</code>, <code>INSTANCE_NOT_FOUND</code>, <code>RATE_LIMITED</code>…);</li>
+          <li><a href="#sgp-send-errors">Status e Erros de Envio</a> — <code>error_code</code> dos envios assíncronos (<code>SEND_UNCERTAIN</code>, <code>INSTANCE_DISCONNECTED</code>, <code>RECIPIENT_INVALID</code>, <code>PDF_NOT_SENT</code>…) e quais são repetidos automaticamente;</li>
+          <li><a href="#sgp-gateways">Regras de Envio</a> — erros de validação das regras.</li>
+        </ul>
       </div>
 
       <div class="section-code-panel">
@@ -2534,6 +4229,9 @@ def validate_webhook(body: bytes, secret: str, sig: str) -> bool:
           </table>
         </div>
 
+        <h2>Endpoint do SGP</h2>
+        <p>O <code>POST /api/v1/whatsapp/sgp/{gateway_id}</code> tem limite próprio de <strong>120 requisições por minuto por chave <code>fc_sgp_</code></strong>. Acima disso a resposta é <code>429</code> com <code>"code": "RATE_LIMITED"</code> (sem os headers <code>X-RateLimit-*</code>). O envio pelo WhatsApp tem ritmo separado: no canal Evolution, no máximo <strong>8 mensagens por minuto por instância</strong> — o excedente fica na fila e sai nos minutos seguintes, sem erro para o SGP.</p>
+
         <div class="callout warning">
           <span class="callout-icon">⚠</span>
           <div>Se você precisar de limites maiores para integrações de alto volume (SGPs, ERPs com muitos clientes), entre em contato com o suporte para habilitar um plano API dedicado.</div>
@@ -2663,6 +4361,7 @@ X-RateLimit-Reset: 1753996800</code></pre>
   const sections = [
     'bem-vindo','primeiros-passos','api-keys',
     'prov-overview','prov-create','prov-list','prov-get','prov-update','prov-delete',
+    'sgp-overview','sgp-config','sgp-receive','sgp-send-get','sgp-sends-list','sgp-send-errors','sgp-gateways',
     'wh-overview','wh-events','error-codes','rate-limits'
   ];
 
