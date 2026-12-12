@@ -1,0 +1,4396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KemOS Docs — API para Integradores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sidebar-bg: #0f172a;
+      --sidebar-hover: #1e293b;
+      --sidebar-active-bg: #1e3a5f;
+      --sidebar-active-text: #3b82f6;
+      --sidebar-text: #94a3b8;
+      --sidebar-label: #475569;
+      --sidebar-width: 260px;
+      --code-panel-width: 420px;
+      --content-bg: #ffffff;
+      --content-text: #1e293b;
+      --content-muted: #64748b;
+      --border: #e2e8f0;
+      --code-bg: #0d1117;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --blue-light: #eff6ff;
+      --green-light: #f0fdf4;
+      --amber-light: #fffbeb;
+      --red-light: #fef2f2;
+      --callout-info-bg: #eff6ff;
+      --callout-info-border: #bfdbfe;
+      --callout-info-text: #1e40af;
+      --callout-warn-bg: #fffbeb;
+      --callout-warn-border: #fde68a;
+      --callout-warn-text: #92400e;
+      --radius: 8px;
+      --radius-sm: 5px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 15px;
+      color: var(--content-text);
+      background: var(--content-bg);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-width);
+      min-height: 100vh;
+      background: var(--sidebar-bg);
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      overflow-y: auto;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+    .sidebar-logo {
+      padding: 20px 20px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -1px;
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .logo-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: -0.3px;
+    }
+
+    .logo-suffix {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--sidebar-label);
+    }
+
+    .sidebar-nav {
+      padding: 16px 0 24px;
+      flex: 1;
+    }
+
+    .nav-section {
+      margin-bottom: 4px;
+    }
+
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--sidebar-label);
+      padding: 12px 20px 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .nav-section-label::after {
+      content: '▾';
+      font-size: 9px;
+      color: var(--sidebar-label);
+      margin-left: auto;
+      transition: transform 0.2s;
+    }
+
+    .nav-section.collapsed .nav-section-label::after {
+      transform: rotate(-90deg);
+    }
+
+    .nav-section-items {
+      overflow: hidden;
+      transition: max-height 0.25s ease;
+      max-height: 600px;
+    }
+
+    .nav-section.collapsed .nav-section-items {
+      max-height: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 20px;
+      color: var(--sidebar-text);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 450;
+      border-radius: 0;
+      transition: background 0.15s, color 0.15s;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-item:hover {
+      background: var(--sidebar-hover);
+      color: #cbd5e1;
+    }
+
+    .nav-item.active {
+      background: var(--sidebar-active-bg);
+      color: var(--sidebar-active-text);
+      font-weight: 600;
+    }
+
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--blue);
+    }
+
+    .method-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 99px;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    .badge-post { background: #1d4ed820; color: #60a5fa; border: 1px solid #1d4ed840; }
+    .badge-get  { background: #05603a20; color: #34d399; border: 1px solid #05603a30; }
+    .badge-patch { background: #78350f20; color: #fbbf24; border: 1px solid #78350f30; }
+    .badge-delete { background: #7f1d1d20; color: #f87171; border: 1px solid #7f1d1d30; }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      margin-left: var(--sidebar-width);
+      flex: 1;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+    }
+
+    /* ── SECTIONS ── */
+    .doc-section {
+      display: grid;
+      grid-template-columns: 1fr var(--code-panel-width);
+      min-height: 100px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .doc-section.no-code {
+      grid-template-columns: 1fr;
+    }
+
+    .section-prose {
+      padding: 52px 48px 52px 52px;
+      min-width: 0;
+    }
+
+    .section-code-panel {
+      background: #0d1117;
+      border-left: 1px solid #21262d;
+      padding: 52px 24px 52px;
+      position: sticky;
+      top: 0;
+      max-height: 100vh;
+      overflow-y: auto;
+    }
+
+    .section-code-panel::-webkit-scrollbar { width: 4px; }
+    .section-code-panel::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+    /* ── SECTION HEADER ── */
+    .section-header {
+      margin-bottom: 28px;
+    }
+
+    .section-breadcrumb {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--content-text);
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .method-badge-large {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 99px;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .badge-large-post { background: #1d4ed8; color: #fff; }
+    .badge-large-get { background: #059669; color: #fff; }
+    .badge-large-patch { background: #d97706; color: #fff; }
+    .badge-large-delete { background: #dc2626; color: #fff; }
+
+    .endpoint-url {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      color: var(--content-muted);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      margin-bottom: 20px;
+      display: inline-block;
+      word-break: break-all;
+    }
+
+    .section-desc {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #334155;
+      margin-bottom: 24px;
+    }
+
+    /* ── TYPOGRAPHY ── */
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--content-text);
+      margin: 32px 0 12px;
+      letter-spacing: -0.3px;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--content-text);
+      margin: 24px 0 10px;
+      letter-spacing: -0.2px;
+    }
+
+    p {
+      line-height: 1.7;
+      color: #334155;
+      margin-bottom: 14px;
+    }
+
+    /* ── CALLOUTS ── */
+    .callout {
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin: 18px 0;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .callout-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .callout.info {
+      background: var(--callout-info-bg);
+      border: 1px solid var(--callout-info-border);
+      color: var(--callout-info-text);
+    }
+
+    .callout.warning {
+      background: var(--callout-warn-bg);
+      border: 1px solid var(--callout-warn-border);
+      color: var(--callout-warn-text);
+    }
+
+    /* ── TABLES ── */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 18px 0;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    thead {
+      background: #f8fafc;
+    }
+
+    thead th {
+      font-weight: 600;
+      color: var(--content-muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover td {
+      background: #fafbfc;
+    }
+
+    .param-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--blue);
+    }
+
+    .param-type {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: #7c3aed;
+      background: #f5f3ff;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .req-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .req-yes { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .req-no  { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+    /* ── CODE BLOCKS ── */
+    .code-block {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin: 14px 0;
+      border: 1px solid #21262d;
+    }
+
+    .code-block-header {
+      background: #161b22;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #21262d;
+    }
+
+    .code-lang {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      color: #7d8590;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid #30363d;
+      border-radius: 5px;
+      color: #7d8590;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .copy-btn:hover {
+      background: #21262d;
+      color: #c9d1d9;
+      border-color: #484f58;
+    }
+
+    .copy-btn.copied {
+      background: #0d4a2e;
+      color: #4ade80;
+      border-color: #16a34a40;
+    }
+
+    .code-block pre {
+      margin: 0;
+      overflow-x: auto;
+      padding: 18px;
+    }
+
+    .code-block pre code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      background: transparent !important;
+      padding: 0 !important;
+    }
+
+    /* inline code */
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* ── QUICK START CARDS ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 24px 0;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+    }
+
+    .card:hover {
+      border-color: #bfdbfe;
+      box-shadow: 0 2px 12px #3b82f610;
+    }
+
+    .card-number {
+      width: 28px;
+      height: 28px;
+      background: var(--blue);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--content-text);
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 12.5px;
+      color: var(--content-muted);
+      line-height: 1.5;
+    }
+
+    /* ── STEPS ── */
+    .steps {
+      margin: 20px 0;
+    }
+
+    .step {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .step::before {
+      content: '';
+      position: absolute;
+      left: 15px;
+      top: 36px;
+      bottom: -16px;
+      width: 1px;
+      background: #e2e8f0;
+    }
+
+    .step:last-child::before {
+      display: none;
+    }
+
+    .step-number {
+      width: 32px;
+      height: 32px;
+      background: var(--blue);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-content {
+      flex: 1;
+      padding-top: 4px;
+      min-width: 0;
+    }
+
+    .step-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--content-text);
+      margin-bottom: 6px;
+    }
+
+    .step-desc {
+      font-size: 14px;
+      color: #475569;
+      line-height: 1.6;
+    }
+
+    /* ── STATUS CODES ── */
+    .status-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-2xx { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .status-4xx { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .status-5xx { background: #fdf4ff; color: #9333ea; border: 1px solid #e9d5ff; }
+
+    /* ── ERROR TABLE ── */
+    .error-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .error-4xx { color: #dc2626; }
+    .error-5xx { color: #9333ea; }
+
+    /* ── TRY IT ── */
+    .try-it {
+      margin: 20px 0 0;
+    }
+
+    .try-it-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--content-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .try-it-toggle:hover {
+      background: #f8fafc;
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .try-it-toggle .chevron {
+      transition: transform 0.2s;
+      font-size: 10px;
+    }
+
+    .try-it-toggle.open .chevron {
+      transform: rotate(90deg);
+    }
+
+    .try-it-panel {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 10px;
+    }
+
+    .try-it-panel.open {
+      display: block;
+    }
+
+    .try-field {
+      margin-bottom: 12px;
+    }
+
+    .try-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--content-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+    }
+
+    .try-field input, .try-field textarea {
+      width: 100%;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 13px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--content-text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .try-field input:focus, .try-field textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px #3b82f620;
+    }
+
+    .try-field textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .try-submit {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 20px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: background 0.15s;
+    }
+
+    .try-submit:hover {
+      background: #2563eb;
+    }
+
+    .try-it-note {
+      font-size: 12px;
+      color: var(--content-muted);
+      margin-top: 10px;
+    }
+
+    /* ── HEADER BAR (mobile) ── */
+    .topbar {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: var(--sidebar-bg);
+      z-index: 200;
+      align-items: center;
+      padding: 0 16px;
+      gap: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .hamburger {
+      background: none;
+      border: none;
+      color: var(--sidebar-text);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      line-height: 1;
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 99;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center;
+      padding: 32px 24px;
+      border-top: 1px solid var(--border);
+      color: var(--content-muted);
+      font-size: 13px;
+      background: #fafbfc;
+      grid-column: 1 / -1;
+    }
+
+    /* ── SCROLL SPY ── */
+    :target {
+      scroll-margin-top: 24px;
+    }
+
+    /* ── RATE LIMIT INFO ── */
+    .rate-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin: 20px 0;
+    }
+
+    .rate-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .rate-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: -1px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .rate-label {
+      font-size: 12.5px;
+      color: var(--content-muted);
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 28px 0;
+    }
+
+    /* ── RESPONSE TABS ── */
+    .resp-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #21262d;
+      padding-bottom: 0;
+    }
+
+    .resp-tab {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      cursor: pointer;
+      color: #7d8590;
+      border-radius: 5px 5px 0 0;
+      border: 1px solid transparent;
+      border-bottom: none;
+      transition: all 0.15s;
+      background: transparent;
+    }
+
+    .resp-tab.active {
+      background: #161b22;
+      color: #c9d1d9;
+      border-color: #21262d;
+      border-bottom-color: #0d1117;
+    }
+
+    .resp-tab-content {
+      display: none;
+    }
+
+    .resp-tab-content.active {
+      display: block;
+    }
+
+    .tag-created { color: #4ade80; font-size: 10px; font-weight: 700; background: #0d4a2e; border: 1px solid #16a34a40; padding: 2px 8px; border-radius: 99px; margin-left: 8px; }
+    .tag-ok { color: #93c5fd; font-size: 10px; font-weight: 700; background: #1e3a5f; border: 1px solid #3b82f640; padding: 2px 8px; border-radius: 99px; margin-left: 8px; }
+
+    /* ── WEBHOOK EVENT TABLE ── */
+    .event-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #a78bfa;
+      background: #1e1b4b30;
+      border: 1px solid #4c1d9540;
+      padding: 2px 9px;
+      border-radius: 5px;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1100px) {
+      :root { --code-panel-width: 340px; }
+    }
+
+    @media (max-width: 900px) {
+      .doc-section {
+        grid-template-columns: 1fr;
+      }
+      .section-code-panel {
+        position: static;
+        max-height: none;
+        border-left: none;
+        border-top: 1px solid #21262d;
+        padding: 28px 24px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .topbar { display: flex; }
+      .sidebar {
+        transform: translateX(-100%);
+        z-index: 150;
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar-overlay.open {
+        display: block;
+      }
+      .main {
+        margin-left: 0;
+        margin-top: 56px;
+      }
+      .section-prose {
+        padding: 28px 20px;
+      }
+      .cards {
+        grid-template-columns: 1fr;
+      }
+      .rate-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Mobile topbar -->
+<div class="topbar" id="topbar">
+  <button class="hamburger" id="hamburger-btn" aria-label="Menu">&#9776;</button>
+  <div class="logo-text">
+    <span class="logo-name">KemOS</span>
+    <span class="logo-suffix">docs</span>
+  </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">K</div>
+    <div class="logo-text">
+      <span class="logo-name">KemOS</span>
+      <span class="logo-suffix">docs</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+
+    <!-- INÍCIO -->
+    <div class="nav-section" id="sec-inicio">
+      <div class="nav-section-label" onclick="toggleSection('sec-inicio')">Início</div>
+      <div class="nav-section-items">
+        <a class="nav-item active" href="#bem-vindo" onclick="setActive(this)">Bem-vindo</a>
+        <a class="nav-item" href="#primeiros-passos" onclick="setActive(this)">Primeiros Passos</a>
+      </div>
+    </div>
+
+    <!-- AUTENTICAÇÃO -->
+    <div class="nav-section" id="sec-auth">
+      <div class="nav-section-label" onclick="toggleSection('sec-auth')">Autenticação</div>
+      <div class="nav-section-items">
+        <a class="nav-item" href="#api-keys" onclick="setActive(this)">API Keys</a>
+      </div>
+    </div>
+
+    <!-- PROVISIONING API -->
+    <div class="nav-section" id="sec-prov">
+      <div class="nav-section-label" onclick="toggleSection('sec-prov')">Provisioning API</div>
+      <div class="nav-section-items">
+        <a class="nav-item" href="#prov-overview" onclick="setActive(this)">Visão Geral</a>
+        <a class="nav-item" href="#prov-create" onclick="setActive(this)">
+          Criar Sub-tenant
+          <span class="method-badge badge-post">POST</span>
+        </a>
+        <a class="nav-item" href="#prov-list" onclick="setActive(this)">
+          Listar Sub-tenants
+          <span class="method-badge badge-get">GET</span>
+        </a>
+        <a class="nav-item" href="#prov-get" onclick="setActive(this)">
+          Buscar Sub-tenant
+          <span class="method-badge badge-get">GET</span>
+        </a>
+        <a class="nav-item" href="#prov-update" onclick="setActive(this)">
+          Atualizar Sub-tenant
+          <span class="method-badge badge-patch">PATCH</span>
+        </a>
+        <a class="nav-item" href="#prov-delete" onclick="setActive(this)">
+          Desativar Sub-tenant
+          <span class="method-badge badge-delete">DEL</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- PLANOS -->
+    <div class="nav-section" id="sec-planos">
+      <div class="nav-section-label" onclick="toggleSection('sec-planos')">Planos do Revendedor</div>
+      <div class="nav-section-items">
+        <a class="nav-item" href="#planos-overview" onclick="setActive(this)">Visão Geral</a>
+        <a class="nav-item" href="#planos-criar" onclick="setActive(this)">Criando um Plano</a>
+        <a class="nav-item" href="#planos-provisionar" onclick="setActive(this)">Provisionando com Plano</a>
+      </div>
+    </div>
+
+    <!-- SGP → WHATSAPP -->
+    <div class="nav-section" id="sec-sgp">
+      <div class="nav-section-label" onclick="toggleSection('sec-sgp')">SGP → WhatsApp</div>
+      <div class="nav-section-items">
+        <a class="nav-item" href="#sgp-overview" onclick="setActive(this)">Visão Geral</a>
+        <a class="nav-item" href="#sgp-config" onclick="setActive(this)">Configurando no SGP</a>
+        <a class="nav-item" href="#sgp-receive" onclick="setActive(this)">
+          Receber Aviso
+          <span class="method-badge badge-post">POST</span>
+        </a>
+        <a class="nav-item" href="#sgp-send-get" onclick="setActive(this)">
+          Consultar Envio
+          <span class="method-badge badge-get">GET</span>
+        </a>
+        <a class="nav-item" href="#sgp-sends-list" onclick="setActive(this)">
+          Listar Envios
+          <span class="method-badge badge-get">GET</span>
+        </a>
+        <a class="nav-item" href="#sgp-send-errors" onclick="setActive(this)">Status e Erros de Envio</a>
+        <a class="nav-item" href="#sgp-gateways" onclick="setActive(this)">Regras de Envio</a>
+      </div>
+    </div>
+
+    <!-- WEBHOOKS -->
+    <div class="nav-section" id="sec-wh">
+      <div class="nav-section-label" onclick="toggleSection('sec-wh')">Webhooks</div>
+      <div class="nav-section-items">
+        <a class="nav-item" href="#wh-overview" onclick="setActive(this)">Visão Geral</a>
+        <a class="nav-item" href="#wh-events" onclick="setActive(this)">Eventos de Pagamento</a>
+      </div>
+    </div>
+
+    <!-- REFERÊNCIA -->
+    <div class="nav-section" id="sec-ref">
+      <div class="nav-section-label" onclick="toggleSection('sec-ref')">Referência</div>
+      <div class="nav-section-items">
+        <a class="nav-item" href="#error-codes" onclick="setActive(this)">Códigos de Erro</a>
+        <a class="nav-item" href="#rate-limits" onclick="setActive(this)">Rate Limits</a>
+      </div>
+    </div>
+
+  </nav>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="content">
+
+    <!-- ══════════════════════════════════
+         BEM-VINDO
+    ══════════════════════════════════ -->
+    <div class="doc-section no-code" id="bem-vindo">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Início</div>
+          <h1 class="section-title">KemOS API — Documentação para Integradores</h1>
+        </div>
+
+        <p class="section-desc">A API do KemOS permite que ISPs e revendedores provisionem automaticamente acesso ao <strong>Hub de IA</strong> para seus clientes de internet. Integre seu formulário de cadastro, ERP, sistema de billing ou SGP diretamente com o KemOS.</p>
+
+        <div class="cards">
+          <div class="card">
+            <div class="card-number">1</div>
+            <div class="card-title">Gerar sua API Key</div>
+            <div class="card-desc">Acesse Configurações → Integrações → Chaves de API para gerar seu token de acesso.</div>
+          </div>
+          <div class="card">
+            <div class="card-number">2</div>
+            <div class="card-title">Criar seu primeiro sub-tenant</div>
+            <div class="card-desc"><code>POST /api/v1/provisioning/sub-tenants</code> para ativar o Hub IA de um cliente.</div>
+          </div>
+          <div class="card">
+            <div class="card-number">3</div>
+            <div class="card-title">Configurar Webhooks</div>
+            <div class="card-desc">Receba notificações em tempo real quando um sub-tenant for ativado ou alterado.</div>
+          </div>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <span>A API do KemOS segue as convenções REST. Todas as respostas são em <strong>JSON</strong>. Use <code>Content-Type: application/json</code> em todas as requisições com body.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         PRIMEIROS PASSOS
+    ══════════════════════════════════ -->
+    <div class="doc-section no-code" id="primeiros-passos">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Início</div>
+          <h1 class="section-title">Primeiros Passos</h1>
+        </div>
+
+        <p class="section-desc">Siga os três passos abaixo para fazer sua primeira chamada à API em menos de 5 minutos.</p>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <div class="step-title">Gere sua API Key</div>
+              <div class="step-desc">No painel do KemOS, acesse <strong>Configurações → Integrações → Chaves de API → Gerar Nova Chave</strong>. Guarde o token com segurança — ele não será exibido novamente após ser gerado.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <div class="step-title">Faça sua primeira chamada</div>
+              <div class="step-desc">Use a API Key no header <code>X-API-Key</code> de todas as requisições. Teste com um <code>GET /api/v1/provisioning/sub-tenants</code> para listar os clientes existentes.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <div class="step-title">Configure um Webhook</div>
+              <div class="step-desc">Acesse <strong>Configurações → Integrações → Webhooks</strong> e registre um endpoint HTTPS para receber notificações de ativação e pagamento em tempo real.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Cada tenant (ISP/revendedor) tem suas próprias API Keys. Sub-tenants criados via API são automaticamente vinculados ao seu tenant e ao grupo de usuários padrão <strong>Hub IA</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         AUTENTICAÇÃO
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="api-keys">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Autenticação</div>
+          <h1 class="section-title">API Keys</h1>
+        </div>
+
+        <p class="section-desc">O KemOS utiliza autenticação via <strong>API Key</strong> passada no header de cada requisição. Não há necessidade de tokens OAuth ou sessões.</p>
+
+        <h2>Escopos de chave</h2>
+        <p>Cada API Key tem um escopo, identificado pelo prefixo. Um endpoint só aceita chaves do seu escopo — uma chave do SGP não cria sub-tenants e uma chave de provisionamento não envia avisos do SGP (ambos respondem <code>401 INVALID_API_KEY</code>).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Prefixo</th>
+                <th>Escopo</th>
+                <th>Uso</th>
+                <th>Onde gerar</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>fc_live_</code></td>
+                <td>Provisionamento</td>
+                <td><a href="#prov-overview">Provisioning API</a> — revendedores e plataforma. Exige plano de revenda ativo</td>
+                <td>Configurações → Integrações → Chaves de API</td>
+              </tr>
+              <tr>
+                <td><code>fc_sgp_</code></td>
+                <td>SGP</td>
+                <td><a href="#sgp-overview">SGP → WhatsApp</a> — recebe avisos do SGP e consulta envios. Exige o módulo Zernio no plano</td>
+                <td>Avisos do SGP pelo WhatsApp (<code>/zernio/instancias/sgp</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Headers obrigatórios</h2>
+        <p>Todas as requisições devem incluir os seguintes headers:</p>
+
+        <div class="callout warning">
+          <span class="callout-icon">⚠</span>
+          <div><strong>Nunca exponha sua API Key no frontend.</strong> Use sempre server-side — em n8n, backend próprio ou qualquer ambiente que não seja acessível pelo navegador do usuário final.</div>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Nos endpoints <a href="#sgp-overview">SGP → WhatsApp</a>, a chave <code>fc_sgp_</code> também pode ir em <code>Authorization: Bearer fc_sgp_...</code> (usado quando <code>X-API-Key</code> não é enviado). Aspas em volta do valor e espaços extras são ignorados. A Provisioning API aceita apenas <code>X-API-Key</code>.</div>
+        </div>
+
+        <h2>Como gerar uma API Key</h2>
+        <p>Acesse <strong>Configurações → Integrações → Chaves de API → Gerar Nova Chave</strong> no painel do KemOS. Defina um nome descritivo para identificar a origem da integração (ex: "SGP Produção", "n8n Billing").</p>
+        <p>Chaves do SGP (<code>fc_sgp_</code>) são geradas na tela <strong>Avisos do SGP pelo WhatsApp</strong> (<code>/zernio/instancias/sgp</code>), por um administrador da conta. O texto completo da chave é exibido <strong>uma única vez</strong>, na criação.</p>
+
+        <div class="divider"></div>
+
+        <h3>Rotação de chaves</h3>
+        <p>Recomendamos rotacionar as API Keys a cada 90 dias ou sempre que um colaborador com acesso à chave deixar o time. Chaves revogadas param de funcionar imediatamente.</p>
+      </div>
+
+      <div class="section-code-panel">
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">http headers</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-http">X-API-Key: sua-api-key-aqui
+Content-Type: application/json</code></pre>
+        </div>
+
+        <div style="margin-top:20px;">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">http headers — alternativa (só endpoints SGP)</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-http">Authorization: Bearer fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx
+Content-Type: application/json</code></pre>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">curl — exemplo com auth</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copiar
+              </button>
+            </div>
+            <pre><code class="language-bash">curl -X GET \
+  https://app.kemsolucoes.com.br/api/v1/provisioning/sub-tenants \
+  -H "X-API-Key: sua-api-key-aqui" \
+  -H "Content-Type: application/json"</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         PROVISIONING — VISÃO GERAL
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="prov-overview">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Provisioning API</div>
+          <h1 class="section-title">Visão Geral</h1>
+        </div>
+
+        <p class="section-desc">A Provisioning API permite criar e gerenciar <strong>sub-tenants</strong> — os clientes finais do seu provedor que terão acesso ao Hub de IA. Sub-tenants herdam automaticamente suas configurações de integração (EvoGo, n8n, SMTP) sem precisar configurar nada.</p>
+
+        <h2>Base URL</h2>
+        <code class="endpoint-url">https://app.kemsolucoes.com.br/api/v1</code>
+
+        <h2>Recursos disponíveis</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Método</th>
+                <th>Endpoint</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/provisioning/sub-tenants</code></td>
+                <td>Cria e ativa um sub-tenant</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/provisioning/sub-tenants</code></td>
+                <td>Lista sub-tenants paginados</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/provisioning/sub-tenants/{id}</code></td>
+                <td>Busca um sub-tenant por UUID</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-patch">PATCH</span></td>
+                <td><code>/provisioning/sub-tenants/{id}</code></td>
+                <td>Atualiza dados do sub-tenant</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-delete">DELETE</span></td>
+                <td><code>/provisioning/sub-tenants/{id}</code></td>
+                <td>Desativa o acesso ao Hub IA</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/whatsapp/sgp/{gateway_id}</code></td>
+                <td>Recebe um aviso de cobrança do SGP e envia pelo WhatsApp (<a href="#sgp-receive">detalhes</a>)</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sends/{send_id}</code></td>
+                <td>Consulta o status de um envio do SGP (<a href="#sgp-send-get">detalhes</a>)</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sends</code></td>
+                <td>Lista os envios recentes — sessão do painel (<a href="#sgp-sends-list">detalhes</a>)</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Regras de envio do SGP: listar, criar (<code>POST</code>), alterar (<code>PATCH /{id}</code>) e excluir (<code>DELETE /{id}</code>) — sessão do painel (<a href="#sgp-gateways">detalhes</a>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Exemplo mínimo</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">bash</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">BASE="https://app.kemsolucoes.com.br/api/v1"
+KEY="sua-api-key-aqui"
+
+# Listar sub-tenants
+curl "$BASE/provisioning/sub-tenants" \
+  -H "X-API-Key: $KEY"</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         POST — Criar Sub-tenant
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="prov-create">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Provisioning API</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-post">POST</span>
+            Criar Sub-tenant
+          </h1>
+          <div class="endpoint-url">/api/v1/provisioning/sub-tenants</div>
+        </div>
+
+        <p class="section-desc">Cria um novo cliente e ativa automaticamente os módulos do plano contratado. Se o e-mail já existir no sistema, retorna erro <code>EMAIL_ALREADY_EXISTS</code>.</p>
+
+        <h2>Parâmetros do body</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">name</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Nome completo do cliente</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">email</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>E-mail de acesso ao Hub IA</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">cpf</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>CPF somente números (11 dígitos)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">phone</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Telefone com DDD, somente números</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">plan</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>
+                  UUID de um <strong>plano do revendedor</strong> (criado em <code>/planos</code>) ou ID de plano global (<code>"hub-ia-solo"</code>, <code>"hub-ia-revendedor"</code>). Quando é um UUID de plano do revendedor, os módulos configurados naquele plano são ativados automaticamente. Padrão: <code>"hub-ia-solo"</code>.
+                  <br><br>
+                  <strong>Plano do revendedor (recomendado):</strong><br>
+                  <code style="font-size:11px">"plan": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"</code>
+                  <br><br>
+                  <strong>Plano global (legado):</strong><br>
+                  <code style="font-size:11px">"plan": "hub-ia-solo"</code>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="param-name">password</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Senha inicial. Se omitido, gera automaticamente</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">send_welcome</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Envia boas-vindas por e-mail/WhatsApp (padrão: <code>true</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">metadata</span></td>
+                <td><span class="param-type">object</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Campos livres para referência interna (SGP ID, contrato etc.)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">201 Created</span>
+          <span class="status-chip status-2xx">200 OK — já existe</span>
+          <span class="status-chip status-4xx">400 Bad Request</span>
+          <span class="status-chip status-4xx">401 Unauthorized</span>
+          <span class="status-chip status-4xx">422 Dados inválidos</span>
+          <span class="status-chip status-5xx">500 Server Error</span>
+        </div>
+
+        <div class="try-it">
+          <button class="try-it-toggle" onclick="toggleTryIt(this)">
+            <span>&#9658;</span><span class="chevron"></span> Testar endpoint
+          </button>
+          <div class="try-it-panel">
+            <div class="try-field">
+              <label>X-API-Key</label>
+              <input type="text" placeholder="sua-api-key-aqui" />
+            </div>
+            <div class="try-field">
+              <label>Body (JSON)</label>
+              <textarea>{"name":"João da Silva","email":"joao@email.com","cpf":"12345678900","phone":"11999999999","plan":"hub-ia-solo","send_welcome":true}</textarea>
+            </div>
+            <button class="try-submit">Enviar requisição</button>
+            <p class="try-it-note">Interface demonstrativa — nenhuma requisição real é enviada por esta página.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X POST \
+  https://app.kemsolucoes.com.br/api/v1/provisioning/sub-tenants \
+  -H "X-API-Key: sua-api-key-aqui" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "João da Silva",
+    "email": "joao@email.com",
+    "cpf": "12345678900",
+    "phone": "11999999999",
+    "plan": "hub-ia-solo",
+    "send_welcome": true,
+    "metadata": {
+      "sgp_client_id": "22776",
+      "contrato": "22846"
+    }
+  }'</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Respostas</p>
+
+        <div class="resp-tabs">
+          <button class="resp-tab active" onclick="switchTab(this, 'r-create-201')">201 <span class="tag-created">CREATED</span></button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-create-200')">200 <span class="tag-ok">EXISTS</span></button>
+        </div>
+
+        <div id="r-create-201" class="resp-tab-content active">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copiar
+              </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": true,
+  "status": "created",
+  "data": {
+    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "email": "joao@email.com",
+    "name": "João da Silva",
+    "plan": "hub-ia-solo",
+    "portal_url": "https://app.kemsolucoes.com.br",
+    "parent_tenant_id": "11111111-1111-1111-1111-111111111111",
+    "group": "Clientes Hub IA",
+    "modules": ["hub-ia"],
+    "credentials": {
+      "email": "joao@email.com",
+      "temporary_password": "Mudar@2026Hub"
+    },
+    "created_at": "2026-07-31T22:00:00Z"
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-create-200" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copiar
+              </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": true,
+  "status": "already_active",
+  "data": {
+    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "email": "joao@email.com"
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         GET — Listar Sub-tenants
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="prov-list">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Provisioning API</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-get">GET</span>
+            Listar Sub-tenants
+          </h1>
+          <div class="endpoint-url">/api/v1/provisioning/sub-tenants</div>
+        </div>
+
+        <p class="section-desc">Retorna uma lista paginada de todos os sub-tenants vinculados ao seu tenant, com suporte a filtros por status e busca textual.</p>
+
+        <h2>Query parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Padrão</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">page</span></td>
+                <td><span class="param-type">integer</span></td>
+                <td><code>1</code></td>
+                <td>Número da página</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">limit</span></td>
+                <td><span class="param-type">integer</span></td>
+                <td><code>20</code></td>
+                <td>Itens por página (máx. 100)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">status</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>—</td>
+                <td>Filtrar por status: <code>active</code> ou <code>inactive</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">search</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>—</td>
+                <td>Busca por nome ou e-mail</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">200 OK</span>
+          <span class="status-chip status-4xx">401 Unauthorized</span>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X GET \
+  "https://app.kemsolucoes.com.br/api/v1/provisioning/sub-tenants?page=1&limit=20&status=active" \
+  -H "X-API-Key: sua-api-key-aqui"</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 200</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": [
+    {
+      "id": "a1b2c3d4-...",
+      "email": "joao@email.com",
+      "name": "João da Silva",
+      "plan": "hub-ia-solo",
+      "status": "active",
+      "created_at": "2026-07-31T22:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 47,
+    "page": 1,
+    "limit": 20,
+    "pages": 3
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         GET — Buscar Sub-tenant
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="prov-get">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Provisioning API</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-get">GET</span>
+            Buscar Sub-tenant
+          </h1>
+          <div class="endpoint-url">/api/v1/provisioning/sub-tenants/{id}</div>
+        </div>
+
+        <p class="section-desc">Retorna os dados completos de um sub-tenant específico, incluindo plano, status, módulos ativos e metadata.</p>
+
+        <h2>Path parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>UUID do sub-tenant (retornado no POST)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">200 OK</span>
+          <span class="status-chip status-4xx">404 Not Found</span>
+          <span class="status-chip status-4xx">401 Unauthorized</span>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X GET \
+  "https://app.kemsolucoes.com.br/api/v1/provisioning/sub-tenants/a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
+  -H "X-API-Key: sua-api-key-aqui"</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 200</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": {
+    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "email": "joao@email.com",
+    "name": "João da Silva",
+    "phone": "11999999999",
+    "plan": "hub-ia-solo",
+    "status": "active",
+    "modules": ["hub-ia"],
+    "group": "Clientes Hub IA",
+    "parent_tenant_id": "11111111-1111-1111-1111-111111111111",
+    "metadata": {
+      "sgp_client_id": "22776",
+      "contrato": "22846"
+    },
+    "created_at": "2026-07-31T22:00:00Z",
+    "updated_at": "2026-07-31T22:00:00Z"
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         PATCH — Atualizar Sub-tenant
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="prov-update">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Provisioning API</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-patch">PATCH</span>
+            Atualizar Sub-tenant
+          </h1>
+          <div class="endpoint-url">/api/v1/provisioning/sub-tenants/{id}</div>
+        </div>
+
+        <p class="section-desc">Atualiza dados de um sub-tenant existente. Apenas os campos enviados são modificados — campos omitidos permanecem inalterados.</p>
+
+        <h2>Body (campos opcionais)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">name</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>Nome completo atualizado</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">phone</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>Telefone somente números</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">metadata</span></td>
+                <td><span class="param-type">object</span></td>
+                <td>Substitui o objeto metadata completo</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">200 OK</span>
+          <span class="status-chip status-4xx">404 Not Found</span>
+          <span class="status-chip status-4xx">401 Unauthorized</span>
+          <span class="status-chip status-4xx">422 Dados inválidos</span>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X PATCH \
+  "https://app.kemsolucoes.com.br/api/v1/provisioning/sub-tenants/a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
+  -H "X-API-Key: sua-api-key-aqui" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "phone": "11888888888",
+    "metadata": {
+      "sgp_client_id": "22776",
+      "contrato": "22846",
+      "atualizado_em": "2026-07-31"
+    }
+  }'</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 200</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "status": "updated",
+  "data": {
+    "id": "a1b2c3d4-...",
+    "phone": "11888888888",
+    "updated_at": "2026-07-31T22:05:00Z"
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         DELETE — Desativar Sub-tenant
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="prov-delete">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Provisioning API</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-delete">DELETE</span>
+            Desativar Sub-tenant
+          </h1>
+          <div class="endpoint-url">/api/v1/provisioning/sub-tenants/{id}</div>
+        </div>
+
+        <p class="section-desc">Desativa o acesso do sub-tenant ao Hub de IA. O usuário e seus dados são <strong>preservados</strong> — a operação é reversível e não exclui nenhum registro permanentemente.</p>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Para reativar um sub-tenant desativado, utilize <code>PATCH /sub-tenants/{id}</code> com <code>"status": "active"</code>, ou reative diretamente pelo painel KemOS.</div>
+        </div>
+
+        <h2>Path parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>UUID do sub-tenant a desativar</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">200 OK</span>
+          <span class="status-chip status-4xx">404 Not Found</span>
+          <span class="status-chip status-4xx">401 Unauthorized</span>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X DELETE \
+  "https://app.kemsolucoes.com.br/api/v1/provisioning/sub-tenants/a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
+  -H "X-API-Key: sua-api-key-aqui"</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 200</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "status": "deactivated"
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         SGP → WHATSAPP — VISÃO GERAL
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-overview">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">Visão Geral</h1>
+        </div>
+
+        <p class="section-desc">A API SGP → WhatsApp recebe os avisos de cobrança que o <strong>SGP</strong> dispara pelo seu gateway HTTP genérico e os envia ao cliente pelo WhatsApp — pelo seu número na <strong>Zernio</strong> (modelo aprovado) ou por uma instância <strong>Evolution API</strong> do Disparador, com o PDF do boleto quando configurado.</p>
+
+        <h2>Como funciona</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <div class="step-title">Crie uma regra de envio</div>
+              <div class="step-desc">No painel, em <strong>Avisos do SGP pelo WhatsApp</strong> (<code>/zernio/instancias/sgp</code>), crie uma regra escolhendo o canal (<code>zernio</code> ou <code>evolution</code>). Cada regra tem um <code>gateway_id</code> e uma URL própria.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <div class="step-title">Gere uma chave <code>fc_sgp_</code></div>
+              <div class="step-desc">Na mesma tela, gere a API Key de escopo SGP. Ela só recebe avisos e consulta o status de um envio.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <div class="step-title">Cole a URL e a chave no SGP</div>
+              <div class="step-desc">O SGP faz um <code>POST</code> para a URL da regra a cada aviso. O KemOS valida, deduplica, coloca o envio na fila e responde na hora com um <code>send_id</code>.</div>
+            </div>
+          </div>
+        </div>
+
+        <h2>Envio assíncrono</h2>
+        <p>A resposta do <code>POST</code> só confirma que o aviso foi <strong>aceito e enfileirado</strong> (<code>"status": "queued"</code>) — não que a mensagem já chegou. O envio é tentado logo após a resposta e, se não terminar, por um worker que roda <strong>a cada minuto</strong>. No canal <code>evolution</code> cada instância envia no máximo <strong>8 avisos por minuto</strong>; o excedente é adiado automaticamente, sem perder tentativas. Acompanhe o resultado com <code>GET /api/v1/whatsapp/sends/{send_id}</code>.</p>
+
+        <h2>Deduplicação</h2>
+        <p>O mesmo aviso não é enviado duas vezes: <strong>mesmo telefone + mesma cobrança</strong> (o id no link <code>/public/cobranca/&lt;id&gt;</code>) dentro de <strong>24 horas</strong> retorna <code>"status": "duplicate"</code> com o <code>send_id</code> do envio original. A verificação vale para toda a conta e é <strong>compartilhada entre os canais Zernio e Evolution</strong> — duas regras diferentes não enviam a mesma cobrança ao mesmo número.</p>
+        <p>Bloqueiam um novo envio os envios anteriores na fila, enviados ou que falharam com resultado incerto (<code>SEND_UNCERTAIN</code>, <code>SEND_INTERRUPTED</code>). Um envio que falhou de forma definitiva (ex.: <code>RECIPIENT_INVALID</code>) <strong>não</strong> bloqueia: um novo aviso do SGP gera um novo envio.</p>
+
+        <h2>Recursos disponíveis</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Método</th>
+                <th>Endpoint</th>
+                <th>Auth</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/whatsapp/sgp/{gateway_id}</code></td>
+                <td>Chave <code>fc_sgp_</code></td>
+                <td>Recebe um aviso do SGP e enfileira o envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sends/{send_id}</code></td>
+                <td>Chave <code>fc_sgp_</code> ou sessão</td>
+                <td>Status de um envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sends</code></td>
+                <td>Sessão (admin)</td>
+                <td>Lista os envios recentes</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Sessão (admin)</td>
+                <td>Lista as regras de envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Sessão (admin)</td>
+                <td>Cria uma regra de envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-patch">PATCH</span></td>
+                <td><code>/whatsapp/sgp-gateways/{id}</code></td>
+                <td>Sessão (admin)</td>
+                <td>Altera uma regra de envio</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-delete">DELETE</span></td>
+                <td><code>/whatsapp/sgp-gateways/{id}</code></td>
+                <td>Sessão (admin)</td>
+                <td>Exclui uma regra (o histórico de envios é mantido)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warning">
+          <span class="callout-icon">⚠</span>
+          <div>A chave <code>fc_sgp_</code> fica guardada no SGP, um sistema de terceiro. Por isso ela <strong>só</strong> envia avisos e consulta um envio pelo <code>send_id</code> (sempre com telefone mascarado). Regras de envio e a lista de envios exigem <strong>sessão de administrador</strong> logado no KemOS; com uma API Key esses endpoints respondem <code>403 API_KEY_NOT_ALLOWED</code>.</div>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Disponível para contas com o módulo <strong>Zernio</strong> no plano. Conta suspensa por pendência de pagamento recebe <code>402 TENANT_SUSPENDED</code>; módulo fora do plano, <code>403 MODULE_NOT_ENABLED</code>.</div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Fluxo resumido</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">bash</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">BASE="https://app.kemsolucoes.com.br/api/v1"
+KEY="fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"
+GW="00000000-0000-0000-0000-000000000000"
+
+# 1. O SGP envia o aviso (resposta imediata)
+curl -X POST "$BASE/whatsapp/sgp/$GW" \
+  -H "X-API-Key: $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "...", "number": "11999999999"}'
+
+# 2. Consultar o resultado do envio
+curl "$BASE/whatsapp/sends/&lt;send_id&gt;" \
+  -H "X-API-Key: $KEY"</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         SGP → WHATSAPP — CONFIGURANDO NO SGP
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-config">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">Configurando no SGP</h1>
+        </div>
+
+        <p class="section-desc">Passo a passo para ligar o gateway HTTP genérico do SGP a uma regra de envio do KemOS.</p>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <div class="step-title">Copie a URL da regra</div>
+              <div class="step-desc">Na tela <strong>Avisos do SGP pelo WhatsApp</strong>, cada regra mostra a URL pronta. O formato é:<br><code>https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/{gateway_id}</code></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <div class="step-title">Configure o gateway no SGP</div>
+              <div class="step-desc">Método <code>POST</code>, corpo em JSON, campo do telefone = <code>number</code>, campo da mensagem = <code>text</code> e timeout de <code>60</code> segundos (o tempo máximo que o SGP espera).</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <div class="step-title">Adicione o header da chave</div>
+              <div class="step-desc"><code>X-API-Key: fc_sgp_...</code>. Se o SGP só permitir o header de autorização, use <code>Authorization: Bearer fc_sgp_...</code>. Aspas em volta do valor são toleradas.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <div class="step-title">Teste</div>
+              <div class="step-desc">Dispare um aviso de teste para o seu próprio número. A resposta deve ser <code>"status": "queued"</code>. Reenvie <strong>a mesma cobrança</strong> para o mesmo número: a resposta deve ser <code>"status": "duplicate"</code> — sinal de que a deduplicação está funcionando e o cliente não receberá a mensagem duas vezes.</div>
+            </div>
+          </div>
+        </div>
+
+        <h2>Texto esperado do SGP</h2>
+        <p>O KemOS extrai os campos do texto padrão do aviso de cobrança do SGP:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Como é extraído</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">nome</span></td>
+                <td>Trecho entre “bem” e a primeira vírgula, sem <code>*</code> (ex.: <code>*MARIA* *SILVA*</code> → <code>MARIA SILVA</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">vencimento</span></td>
+                <td>Texto entre <code>*</code> depois de “vencimento em”</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">valor</span></td>
+                <td>Texto entre <code>*</code> depois de “valor de”</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">link_cobranca</span></td>
+                <td>URL <code>https://…/public/cobranca/&lt;id&gt;</code> (a barra final é descartada). <strong>Sempre obrigatório</strong> — é a chave da deduplicação</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">id_cobranca</span></td>
+                <td>O <code>&lt;id&gt;</code> no fim do link da cobrança</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">boleto_pdf</span></td>
+                <td>O link da cobrança trocando <code>/public/cobranca/</code> por <code>/boleto/</code> e somando <code>.pdf</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">telefone</span></td>
+                <td>Dígitos de <code>number</code>. Com 10–11 dígitos recebe o DDI <code>55</code>; com 12–13 dígitos precisa começar com <code>55</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Os campos <code>delay</code> e <code>timeout</code> que o SGP inclui no corpo são ignorados. O corpo aceita no máximo <strong>32 KB</strong>.</div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Configuração do gateway</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "url": "https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000",
+  "do_post": 1,
+  "request_json": 1,
+  "timeout": 60,
+  "headers": {
+    "Content-Type": "application/json",
+    "X-API-Key": "fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "set_to": "number",
+  "set_msg": "text",
+  "delay": 20
+}</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Corpo enviado pelo SGP (exemplo fictício)</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "text": "Ola tudo bem *MARIA* *SILVA*, segue seu boleto com vencimento em *10/01/2027* no valor de *99.90*.\r\n\r\n*Boleto com PIX*: https://sgp.exemplo.com.br/public/cobranca/12345-EXEMPLO/\r\n\r\nO Sr(a) pode fazer o pagamento pelo link acima.",
+  "number": "11999999999",
+  "delay": 20,
+  "timeout": 60
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         POST — Receber Aviso do SGP
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-receive">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-post">POST</span>
+            Receber Aviso do SGP
+          </h1>
+          <div class="endpoint-url">/api/v1/whatsapp/sgp/{gateway_id}</div>
+        </div>
+
+        <p class="section-desc">Endpoint chamado pelo SGP a cada aviso de cobrança. Valida a chave, lê a regra de envio, extrai os campos do texto, deduplica e enfileira o envio. Responde em poucos segundos, sem esperar a entrega no WhatsApp.</p>
+
+        <h2>Headers</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Header</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>X-API-Key</code></td>
+                <td><span class="req-badge req-yes">✅ Sim*</span></td>
+                <td>Chave de escopo SGP (<code>fc_sgp_...</code>) da mesma conta dona da regra</td>
+              </tr>
+              <tr>
+                <td><code>Authorization</code></td>
+                <td><span class="req-badge req-no">Alternativa</span></td>
+                <td><code>Bearer fc_sgp_...</code> — usado só quando <code>X-API-Key</code> não é enviado</td>
+              </tr>
+              <tr>
+                <td><code>Content-Type</code></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td><code>application/json</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Path parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">gateway_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>Id da regra de envio. A regra precisa estar <strong>ativa</strong> e pertencer à conta da chave</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Parâmetros do body</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">text</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Texto do aviso gerado pelo SGP (ver <a href="#sgp-config">Texto esperado do SGP</a>). Precisa conter o link da cobrança e os campos que a regra usa</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">number</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Telefone do cliente com DDD (com ou sem DDI 55). Caracteres que não são dígitos são removidos</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">delay</span>, <span class="param-name">timeout</span></td>
+                <td><span class="param-type">number</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Enviados pelo SGP; ignorados</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Validações por canal</h2>
+        <p><strong>Zernio:</strong> todos os campos usados nas variáveis do modelo precisam estar no texto; com <code>header_document: "boleto_pdf"</code>, o PDF do boleto também. O modelo aprovado é conferido na Zernio — modelo não aprovado ou com documento no topo sem o PDF do boleto é recusado (<code>409</code>), para nunca enviar o PDF de exemplo do modelo.</p>
+        <p><strong>Evolution:</strong> no modo <code>personalizada</code>, os campos usados como <code>{placeholder}</code> precisam estar no texto. Com <code>enviar_pdf: true</code>, o link do PDF precisa ser <code>https</code>, no mesmo endereço do link da cobrança e com caminho <code>/boleto/&lt;id&gt;.pdf</code>. A mensagem final tem no máximo <strong>4.096 caracteres</strong>.</p>
+
+        <h2>Respostas de sucesso</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>HTTP</th>
+                <th><code>status</code></th>
+                <th>Significado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="status-chip status-2xx">200</span></td>
+                <td><code>queued</code></td>
+                <td>Aviso aceito e envio enfileirado. <code>data</code> traz <code>send_id</code>, <code>phone</code> (normalizado) e <code>template</code> (Zernio) ou <code>canal: "evolution"</code></td>
+              </tr>
+              <tr>
+                <td><span class="status-chip status-2xx">200</span></td>
+                <td><code>duplicate</code></td>
+                <td>Mesmo telefone + mesma cobrança nas últimas 24 h. Nada é enviado; <code>data.send_id</code> é o do envio original</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de erro</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>HTTP</th>
+                <th>Código</th>
+                <th>Quando</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="error-code error-4xx">400</span></td>
+                <td><code>INVALID_JSON</code></td>
+                <td>Corpo não é JSON válido</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">400</span></td>
+                <td><code>INVALID_BODY</code></td>
+                <td>Não foi possível ler o corpo da requisição</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">401</span></td>
+                <td><code>INVALID_API_KEY</code></td>
+                <td>Chave ausente, inválida, revogada ou de outro escopo (ex.: <code>fc_live_</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">402</span></td>
+                <td><code>TENANT_SUSPENDED</code></td>
+                <td>Conta suspensa por pendência de pagamento</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">403</span></td>
+                <td><code>MODULE_NOT_ENABLED</code></td>
+                <td>Módulo Zernio não liberado no plano da conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">404</span></td>
+                <td><code>GATEWAY_NOT_FOUND</code></td>
+                <td><code>gateway_id</code> inválido, inexistente, inativo ou de outra conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>GATEWAY_MISCONFIGURED</code></td>
+                <td>Regra sem variáveis válidas (Zernio) ou sem instância/mensagem (Evolution)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>WHATSAPP_NOT_CONNECTED</code></td>
+                <td>Zernio: integração não configurada na conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>TEMPLATE_NOT_APPROVED</code></td>
+                <td>Zernio: o modelo da regra não está aprovado para o idioma</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>HEADER_DOCUMENT_REQUIRED</code></td>
+                <td>Zernio: o modelo tem documento no topo e a regra não envia o PDF do boleto</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>INSTANCE_NOT_FOUND</code></td>
+                <td>Evolution: a instância da regra não existe mais</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">413</span></td>
+                <td><code>PAYLOAD_TOO_LARGE</code></td>
+                <td>Corpo maior que 32 KB</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>SGP_TEXT_UNPARSEABLE</code></td>
+                <td><code>text</code> ausente/vazio ou sem um campo exigido (link da cobrança, nome, vencimento, valor…). <code>field: "text"</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>INVALID_PHONE</code></td>
+                <td>Telefone fora do formato aceito. <code>field: "number"</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>BOLETO_PDF_INVALID</code></td>
+                <td>Evolution: link do PDF fora do <code>https</code> ou de outro endereço que não o do link da cobrança</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>MESSAGE_TOO_LONG</code></td>
+                <td>Evolution: mensagem final com mais de 4.096 caracteres</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">429</span></td>
+                <td><code>RATE_LIMITED</code></td>
+                <td>Mais de 120 requisições por minuto com a mesma chave</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">503</span></td>
+                <td><code>UNAVAILABLE</code></td>
+                <td>Falha temporária (leitura da regra, fila, verificação). Pode reenviar — a deduplicação evita envio duplo</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">503</span></td>
+                <td><code>CHECK_FAILED</code></td>
+                <td>Não foi possível verificar o plano da conta agora</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="try-it">
+          <button class="try-it-toggle" onclick="toggleTryIt(this)">
+            <span>&#9658;</span><span class="chevron"></span> Testar endpoint
+          </button>
+          <div class="try-it-panel">
+            <div class="try-field">
+              <label>X-API-Key</label>
+              <input type="text" placeholder="fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx" />
+            </div>
+            <div class="try-field">
+              <label>Body (JSON)</label>
+              <textarea>{"text":"Ola tudo bem *MARIA* *SILVA*, segue seu boleto com vencimento em *10/01/2027* no valor de *99.90*. https://sgp.exemplo.com.br/public/cobranca/12345-EXEMPLO/","number":"11999999999"}</textarea>
+            </div>
+            <button class="try-submit">Enviar requisição</button>
+            <p class="try-it-note">Interface demonstrativa — nenhuma requisição real é enviada por esta página.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X POST \
+  https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000 \
+  -H "X-API-Key: fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Ola tudo bem *MARIA* *SILVA*, segue seu boleto com vencimento em *10/01/2027* no valor de *99.90*. https://sgp.exemplo.com.br/public/cobranca/12345-EXEMPLO/",
+    "number": "11999999999"
+  }'
+
+# Alternativa com Authorization
+#  -H "Authorization: Bearer fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Respostas</p>
+
+        <div class="resp-tabs">
+          <button class="resp-tab active" onclick="switchTab(this, 'r-sgp-queued')">200 <span class="tag-ok">QUEUED</span></button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-sgp-queued-evo')">200 <span class="tag-ok">EVOLUTION</span></button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-sgp-duplicate')">200 <span class="tag-ok">DUPLICATE</span></button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-sgp-422')">422</button>
+        </div>
+
+        <div id="r-sgp-queued" class="resp-tab-content active">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": true,
+  "status": "queued",
+  "data": {
+    "send_id": "00000000-0000-0000-0000-000000000001",
+    "phone": "5511999999999",
+    "template": "aviso_boleto_exemplo"
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-sgp-queued-evo" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": true,
+  "status": "queued",
+  "data": {
+    "send_id": "00000000-0000-0000-0000-000000000001",
+    "phone": "5511999999999",
+    "canal": "evolution"
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-sgp-duplicate" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": true,
+  "status": "duplicate",
+  "data": {
+    "send_id": "00000000-0000-0000-0000-000000000001"
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-sgp-422" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "SGP_TEXT_UNPARSEABLE",
+    "message": "Link da cobrança não encontrado no texto",
+    "field": "text"
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         GET — Consultar Envio
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-send-get">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-get">GET</span>
+            Consultar Envio
+          </h1>
+          <div class="endpoint-url">/api/v1/whatsapp/sends/{send_id}</div>
+        </div>
+
+        <p class="section-desc">Retorna o status de um envio pelo <code>send_id</code> devolvido no <code>POST</code>. Aceita a chave <code>fc_sgp_</code> (<code>X-API-Key</code> ou <code>Authorization: Bearer</code>) ou a sessão de um administrador. Só retorna envios da própria conta; o telefone vem sempre mascarado.</p>
+
+        <h2>Path parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">send_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>Id do envio retornado no <code>POST /whatsapp/sgp/{gateway_id}</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Campos da resposta</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">send_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>Id do envio</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">status</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><code>queued</code>, <code>sent</code>, <code>failed</code> ou <code>duplicate</code> (ver <a href="#sgp-send-errors">Status e Erros de Envio</a>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">phone</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>Telefone mascarado: 5 primeiros e 4 últimos dígitos (ex.: <code>55119****9999</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">canal</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><code>zernio</code> ou <code>evolution</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">template</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Nome do modelo (canal Zernio)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">zernio_message_id</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Id da mensagem na Zernio, quando enviada</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">evolution_message_id</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Id da mensagem na Evolution API, quando enviada</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">error_code</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Código do último erro (também presente em <code>queued</code> aguardando nova tentativa e em <code>sent</code> com aviso, como <code>PDF_NOT_SENT</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">error</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Descrição legível do erro</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">duplicate_of</span></td>
+                <td><span class="param-type">uuid | null</span></td>
+                <td>Em registros <code>duplicate</code>, o envio original</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">attempts</span></td>
+                <td><span class="param-type">integer</span></td>
+                <td>Tentativas de envio feitas</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">next_attempt_at</span></td>
+                <td><span class="param-type">datetime | null</span></td>
+                <td>Próxima tentativa agendada (só quando <code>status</code> é <code>queued</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">evocrm_status</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Registro no Evo CRM da conta: <code>pending</code>, <code>done</code>, <code>failed</code>, <code>skipped</code> ou <code>null</code> (regra não registra)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">created_at</span>, <span class="param-name">sent_at</span></td>
+                <td><span class="param-type">datetime</span></td>
+                <td>Recebimento do aviso e envio da mensagem (<code>sent_at</code> é <code>null</code> até enviar)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">200 OK</span>
+          <span class="status-chip status-4xx">401 INVALID_API_KEY</span>
+          <span class="status-chip status-4xx">404 SEND_NOT_FOUND</span>
+          <span class="status-chip status-5xx">503 UNAVAILABLE</span>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X GET \
+  https://app.kemsolucoes.com.br/api/v1/whatsapp/sends/00000000-0000-0000-0000-000000000001 \
+  -H "X-API-Key: fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 200</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": {
+    "send_id": "00000000-0000-0000-0000-000000000001",
+    "status": "sent",
+    "phone": "55119****9999",
+    "canal": "evolution",
+    "template": null,
+    "zernio_message_id": null,
+    "evolution_message_id": "EXEMPLO0000000000",
+    "error": null,
+    "error_code": null,
+    "duplicate_of": null,
+    "attempts": 1,
+    "next_attempt_at": null,
+    "evocrm_status": null,
+    "created_at": "2027-01-05T12:00:00Z",
+    "sent_at": "2027-01-05T12:00:04Z"
+  }
+}</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 404</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "SEND_NOT_FOUND",
+    "message": "Envio não encontrado."
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         GET — Listar Envios
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-sends-list">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">
+            <span class="method-badge-large badge-large-get">GET</span>
+            Listar Envios
+          </h1>
+          <div class="endpoint-url">/api/v1/whatsapp/sends</div>
+        </div>
+
+        <p class="section-desc">Lista os envios mais recentes da conta (mais novos primeiro), com telefone mascarado. Usado pela tela de monitoramento do painel: exige <strong>sessão de administrador</strong> — a chave <code>fc_sgp_</code> é recusada com <code>403 API_KEY_NOT_ALLOWED</code>.</p>
+
+        <h2>Query parameters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Tipo</th>
+                <th>Padrão</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">limit</span></td>
+                <td><span class="param-type">integer</span></td>
+                <td><code>50</code></td>
+                <td>Quantidade de envios (1 a 200). Não há paginação: retorna os <code>limit</code> mais recentes</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">gateway_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td>—</td>
+                <td>Filtra pela regra de envio. UUID inválido → <code>422 VALIDATION_ERROR</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Campos de cada item</h2>
+        <p>Os mesmos de <a href="#sgp-send-get">Consultar Envio</a>, exceto <code>duplicate_of</code> e <code>next_attempt_at</code>, mais:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">gateway_id</span></td>
+                <td><span class="param-type">uuid | null</span></td>
+                <td>Regra que recebeu o aviso (<code>null</code> se a regra foi excluída)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">cobranca_id</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>Id da cobrança extraído do link do SGP</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">evocrm_error</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td>Motivo da falha no registro do Evo CRM</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Códigos de status</h2>
+        <div class="status-list">
+          <span class="status-chip status-2xx">200 OK</span>
+          <span class="status-chip status-4xx">401 UNAUTHORIZED</span>
+          <span class="status-chip status-4xx">403 API_KEY_NOT_ALLOWED</span>
+          <span class="status-chip status-4xx">422 VALIDATION_ERROR</span>
+          <span class="status-chip status-5xx">503 UNAVAILABLE</span>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Requisição (sessão do painel)</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">http</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-http">GET /api/v1/whatsapp/sends?limit=20&amp;gateway_id=00000000-0000-0000-0000-000000000000
+Cookie: (sessão do administrador logado)</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 200</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": [
+    {
+      "send_id": "00000000-0000-0000-0000-000000000001",
+      "gateway_id": "00000000-0000-0000-0000-000000000000",
+      "status": "failed",
+      "phone": "55119****9999",
+      "cobranca_id": "12345-EXEMPLO",
+      "canal": "zernio",
+      "template": "aviso_boleto_exemplo",
+      "zernio_message_id": null,
+      "evolution_message_id": null,
+      "error_code": "TEMPLATE_PARAMS_REJECTED",
+      "error": "Variáveis do modelo recusadas",
+      "attempts": 1,
+      "evocrm_status": null,
+      "evocrm_error": null,
+      "created_at": "2027-01-05T12:00:00Z",
+      "sent_at": null
+    }
+  ]
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         SGP — STATUS E ERROS DE ENVIO
+    ══════════════════════════════════ -->
+    <div class="doc-section no-code" id="sgp-send-errors">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">Status e Erros de Envio</h1>
+        </div>
+
+        <p class="section-desc">Depois do <code>POST</code>, o envio segue de forma assíncrona. Estes são os valores de <code>status</code> e <code>error_code</code> retornados em <code>/whatsapp/sends</code>.</p>
+
+        <h2>Status</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Significado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="event-badge">queued</span></td>
+                <td>Na fila, sendo enviado agora ou aguardando nova tentativa (<code>next_attempt_at</code>). O estado interno de envio em andamento também aparece como <code>queued</code></td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">sent</span></td>
+                <td>Mensagem aceita pela Zernio ou pela Evolution API. Pode vir com <code>error_code</code> informativo (<code>PDF_NOT_SENT</code>, <code>NO_MESSAGE_ID</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">failed</span></td>
+                <td>Falha definitiva ou tentativas esgotadas. Veja <code>error_code</code></td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">duplicate</span></td>
+                <td>Aviso repetido (mesmo telefone + cobrança em 24 h); nada foi enviado. <code>duplicate_of</code> aponta o original</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Novas tentativas</h2>
+        <p>Erros marcados como <strong>repetível</strong> voltam para a fila com espera de 30 s, 2 min, 5 min e 15 min, até <strong>5 tentativas</strong>; esgotadas, o envio fica <code>failed</code>. No canal Evolution, o adiamento pelo limite de 8 envios por minuto da instância <strong>não</strong> conta como tentativa. Erros de resultado incerto nunca são repetidos automaticamente, para não duplicar a mensagem.</p>
+
+        <h2>Códigos de erro do envio</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Canal</th>
+                <th>Repete?</th>
+                <th>Significado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>RATE_LIMITED</code></td>
+                <td>Ambos</td>
+                <td>Sim</td>
+                <td>Limite de mensagens atingido no provedor (429)</td>
+              </tr>
+              <tr>
+                <td><code>SEND_UNCERTAIN</code></td>
+                <td>Ambos</td>
+                <td>Não</td>
+                <td>O pedido saiu e não houve confirmação (timeout, conexão caída, erro 5xx sem motivo). A mensagem <strong>pode</strong> ter sido entregue — confira antes de reenviar. Bloqueia novo aviso da mesma cobrança por 24 h</td>
+              </tr>
+              <tr>
+                <td><code>SEND_INTERRUPTED</code></td>
+                <td>Ambos</td>
+                <td>Não</td>
+                <td>Envio interrompido antes da confirmação. Mesmo tratamento de <code>SEND_UNCERTAIN</code></td>
+              </tr>
+              <tr>
+                <td><code>INVALID_SEND</code></td>
+                <td>Ambos</td>
+                <td>Não</td>
+                <td>Dados do envio incompletos ou indisponíveis</td>
+              </tr>
+              <tr>
+                <td><code>ZERNIO_UNAVAILABLE</code></td>
+                <td>Zernio</td>
+                <td>Sim</td>
+                <td>Não foi possível conectar à Zernio (o pedido não saiu)</td>
+              </tr>
+              <tr>
+                <td><code>ZERNIO_ERROR</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Zernio respondeu 5xx com código de erro explícito</td>
+              </tr>
+              <tr>
+                <td><code>ZERNIO_REJECTED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Zernio recusou o envio (inclui limite do plano da Zernio)</td>
+              </tr>
+              <tr>
+                <td><code>WHATSAPP_NOT_CONNECTED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Integração Zernio não configurada, chave inválida ou sem acesso à conta</td>
+              </tr>
+              <tr>
+                <td><code>TEMPLATE_NOT_APPROVED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Modelo aprovado não encontrado (confira nome e idioma)</td>
+              </tr>
+              <tr>
+                <td><code>TEMPLATE_CHECK_UNAVAILABLE</code></td>
+                <td>Zernio</td>
+                <td>Sim</td>
+                <td>Não foi possível conferir o modelo na Zernio antes de enviar</td>
+              </tr>
+              <tr>
+                <td><code>TEMPLATE_PARAMS_REJECTED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Variáveis do modelo recusadas</td>
+              </tr>
+              <tr>
+                <td><code>HEADER_MEDIA_REJECTED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>Documento do topo (PDF do boleto) recusado</td>
+              </tr>
+              <tr>
+                <td><code>HEADER_DOCUMENT_REQUIRED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>O modelo tem documento no topo e o envio não tem o PDF do boleto — não enviado, para não sair o PDF de exemplo</td>
+              </tr>
+              <tr>
+                <td><code>RECIPIENT_BLOCKED</code></td>
+                <td>Zernio</td>
+                <td>Não</td>
+                <td>O contato não aceita mensagens da empresa</td>
+              </tr>
+              <tr>
+                <td><code>EVOGO_UNAVAILABLE</code></td>
+                <td>Evolution</td>
+                <td>Sim</td>
+                <td>Não foi possível conectar à Evolution API ou ler a instância (o pedido não saiu)</td>
+              </tr>
+              <tr>
+                <td><code>EVOGO_REJECTED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>A Evolution API recusou o envio (demais 4xx)</td>
+              </tr>
+              <tr>
+                <td><code>INSTANCE_DISCONNECTED</code></td>
+                <td>Evolution</td>
+                <td>Sim</td>
+                <td>Instância desconectada do WhatsApp. Reconecte (QR code) no Disparador</td>
+              </tr>
+              <tr>
+                <td><code>INSTANCE_NOT_FOUND</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Instância excluída ou inexistente</td>
+              </tr>
+              <tr>
+                <td><code>INSTANCE_UNAUTHORIZED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Token da instância recusado — reconecte a instância</td>
+              </tr>
+              <tr>
+                <td><code>RECIPIENT_INVALID</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Número sem WhatsApp ou inválido</td>
+              </tr>
+              <tr>
+                <td><code>RECIPIENT_BLACKLISTED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Telefone na blacklist da conta (pediu para não receber)</td>
+              </tr>
+              <tr>
+                <td><code>MEDIA_REJECTED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>PDF do boleto recusado ou link do PDF não permitido</td>
+              </tr>
+              <tr>
+                <td><code>TENANT_BLOCKED</code></td>
+                <td>Evolution</td>
+                <td>Não</td>
+                <td>Envio bloqueado pelo plano da conta (suspensa ou módulo fora do plano)</td>
+              </tr>
+              <tr>
+                <td><code>TENANT_CHECK_FAILED</code></td>
+                <td>Evolution</td>
+                <td>Sim</td>
+                <td>Não foi possível verificar o plano ou a blacklist da conta</td>
+              </tr>
+              <tr>
+                <td><code>PDF_NOT_SENT</code></td>
+                <td>Evolution</td>
+                <td>—</td>
+                <td>Com <code>status: "sent"</code>: o texto foi enviado, mas o PDF do boleto não. Não é repetido (repetir duplicaria o texto)</td>
+              </tr>
+              <tr>
+                <td><code>NO_MESSAGE_ID</code></td>
+                <td>Ambos</td>
+                <td>—</td>
+                <td>Com <code>status: "sent"</code>: o provedor aceitou o envio, mas não devolveu o id da mensagem</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Mensagem com PDF (Evolution)</h2>
+        <p>Com <code>enviar_pdf: true</code>, uma mensagem de até <strong>1.024 caracteres</strong> vai como legenda do PDF (uma só mensagem). Mensagens maiores saem em duas partes: primeiro o texto, depois o PDF sem legenda — se só o PDF falhar, o envio fica <code>sent</code> com <code>PDF_NOT_SENT</code>.</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         SGP — REGRAS DE ENVIO
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="sgp-gateways">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">SGP → WhatsApp</div>
+          <h1 class="section-title">Regras de Envio</h1>
+          <div class="endpoint-url">/api/v1/whatsapp/sgp-gateways</div>
+        </div>
+
+        <p class="section-desc">As regras de envio (gateways) definem por onde e como cada aviso do SGP é enviado. São gerenciadas na tela <strong>Avisos do SGP pelo WhatsApp</strong> e por estes endpoints, que exigem <strong>sessão de administrador</strong> (owner/admin) logado no KemOS — a chave <code>fc_sgp_</code> é recusada com <code>403 API_KEY_NOT_ALLOWED</code>. Limite de <strong>50 regras</strong> por conta.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Método</th>
+                <th>Endpoint</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="method-badge-large badge-large-get">GET</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Lista as regras (mais antigas primeiro), cada uma com a <code>url</code> pronta para o SGP</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-post">POST</span></td>
+                <td><code>/whatsapp/sgp-gateways</code></td>
+                <td>Cria uma regra. Responde <code>201</code> com <code>data</code>, <code>data.sgp_config</code> e <code>warnings</code></td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-patch">PATCH</span></td>
+                <td><code>/whatsapp/sgp-gateways/{id}</code></td>
+                <td>Altera só os campos enviados (inclusive o canal). Responde <code>200</code> no mesmo formato do POST</td>
+              </tr>
+              <tr>
+                <td><span class="method-badge-large badge-large-delete">DELETE</span></td>
+                <td><code>/whatsapp/sgp-gateways/{id}</code></td>
+                <td>Exclui a regra; o histórico de envios é mantido (com <code>gateway_id</code> nulo). Responde <code>{"ok": true, "data": {"id": "..."}}</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Campos comuns</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">name</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Nome da regra (até 120 caracteres)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">canal</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td><code>"zernio"</code> (padrão) ou <code>"evolution"</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">active</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Regra ativa (padrão <code>true</code>). Regra inativa responde <code>404</code> ao SGP</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">register_in_evocrm</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Registra o aviso enviado no Evo CRM da conta, se a integração estiver configurada (padrão <code>false</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Canal <code>zernio</code></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">zernio_account_id</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Id da conta WhatsApp na Zernio (letras, números, <code>_</code> e <code>-</code>, até 100)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">template_name</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Nome do modelo aprovado (minúsculas, números e <code>_</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">template_language</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Idioma do modelo (padrão <code>pt_BR</code>; ex.: <code>en_US</code>, <code>es</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">params</span></td>
+                <td><span class="param-type">string[]</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Campos do SGP para as variáveis <code>{{1}}</code>, <code>{{2}}</code>… do modelo, na ordem (1 a 20). Valores: <code>nome</code>, <code>vencimento</code>, <code>valor</code>, <code>link_cobranca</code>, <code>boleto_pdf</code>, <code>telefone</code>, <code>id_cobranca</code></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">header_document</span></td>
+                <td><span class="param-type">string | null</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td><code>"boleto_pdf"</code> se o modelo tem documento no topo (vai o PDF do boleto) ou <code>null</code> se não tem. Obrigatório e explícito na criação</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">header_document_confirmed_none</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Se a Zernio não puder ser consultada ao salvar, salvar com <code>header_document: null</code> exige <code>true</code> aqui (senão <code>422 HEADER_DOCUMENT_UNVERIFIED</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Ao salvar, o modelo é conferido na Zernio. Bloqueia: modelo não aprovado e modelo com documento no topo sem <code>"boleto_pdf"</code>. Só gera <code>warnings</code>: número de variáveis diferente de <code>params</code> e <code>"boleto_pdf"</code> num modelo sem documento.</p>
+
+        <h2>Canal <code>evolution</code></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Required</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">evolution_instance_id</span></td>
+                <td><span class="param-type">uuid</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Instância Evolution API (não oficial) da conta, cadastrada no Disparador. Precisa estar conectada para uma regra ativa</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">mensagem_modo</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td><code>"texto_sgp"</code> (envia o texto do SGP como veio) ou <code>"personalizada"</code> (usa <code>mensagem_texto</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">mensagem_texto</span></td>
+                <td><span class="param-type">string</span></td>
+                <td><span class="req-badge req-no">Se personalizada</span></td>
+                <td>Até 2.000 caracteres. Placeholders aceitos: <code>{nome}</code> <code>{vencimento}</code> <code>{valor}</code> <code>{link_cobranca}</code> <code>{boleto_pdf}</code> <code>{telefone}</code> <code>{id_cobranca}</code>. Qualquer outro <code>{campo}</code> é recusado</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">enviar_pdf</span></td>
+                <td><span class="param-type">boolean</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Envia também o PDF do boleto (padrão <code>false</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Campos da resposta</h2>
+        <p>Cada regra retorna <code>id</code>, <code>name</code>, <code>canal</code>, <code>zernio_account_id</code>, <code>template_name</code>, <code>template_language</code>, <code>params</code>, <code>header_document</code>, <code>evolution_instance_id</code>, <code>mensagem_modo</code>, <code>mensagem_texto</code>, <code>enviar_pdf</code>, <code>register_in_evocrm</code>, <code>active</code>, <code>created_at</code>, <code>updated_at</code> e <code>url</code> (a URL para colar no SGP). Campos do outro canal vêm <code>null</code>. POST e PATCH incluem também <code>data.sgp_config</code> (configuração pronta do gateway, ver <a href="#sgp-config">Configurando no SGP</a>) e <code>warnings</code> (lista de avisos, pode ser vazia).</p>
+
+        <h2>Códigos de erro</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>HTTP</th>
+                <th>Código</th>
+                <th>Quando</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="error-code error-4xx">401</span></td>
+                <td><code>UNAUTHORIZED</code></td>
+                <td>Sem sessão</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">403</span></td>
+                <td><code>API_KEY_NOT_ALLOWED</code></td>
+                <td>Requisição com API Key (só sessão é aceita)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">403</span></td>
+                <td><code>FORBIDDEN_ROLE</code>, <code>MODULE_NOT_ENABLED</code></td>
+                <td>Usuário não é admin/owner ou o módulo Zernio não está no plano</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">404</span></td>
+                <td><code>GATEWAY_NOT_FOUND</code></td>
+                <td>PATCH/DELETE: regra inexistente ou de outra conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>LIMIT_REACHED</code></td>
+                <td>Conta já tem 50 regras</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>TEMPLATE_NOT_APPROVED</code></td>
+                <td>Zernio: modelo aprovado (nome + idioma) não encontrado na conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td><code>INSTANCE_DISCONNECTED</code></td>
+                <td>Evolution: instância desconectada ao salvar uma regra ativa (numa regra inativa vira <code>warning</code>)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>VALIDATION_ERROR</code></td>
+                <td>Campo inválido ou ausente; <code>error.field</code> indica qual. PATCH sem nenhum campo: <code>"Nada para alterar"</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>HEADER_DOCUMENT_REQUIRED</code></td>
+                <td>Zernio: modelo com documento no topo e <code>header_document</code> diferente de <code>"boleto_pdf"</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>HEADER_DOCUMENT_UNVERIFIED</code></td>
+                <td>Zernio: modelo não pôde ser conferido e faltou <code>header_document_confirmed_none: true</code></td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>INSTANCE_NOT_FOUND</code></td>
+                <td>Evolution: instância não encontrada nesta conta</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td><code>INSTANCE_NOT_ALLOWED</code></td>
+                <td>Evolution: a instância escolhida não é do tipo Evolution (não oficial)</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">500</span></td>
+                <td><code>INTERNAL</code></td>
+                <td>Não foi possível salvar ou excluir a regra</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">503</span></td>
+                <td><code>UNAVAILABLE</code></td>
+                <td>Falha temporária ao ler, salvar ou verificar a instância</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Body do POST</p>
+
+        <div class="resp-tabs">
+          <button class="resp-tab active" onclick="switchTab(this, 'r-gw-zernio')">zernio</button>
+          <button class="resp-tab" onclick="switchTab(this, 'r-gw-evolution')">evolution</button>
+        </div>
+
+        <div id="r-gw-zernio" class="resp-tab-content active">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "name": "Boletos — Zernio",
+  "canal": "zernio",
+  "zernio_account_id": "conta-exemplo",
+  "template_name": "aviso_boleto_exemplo",
+  "template_language": "pt_BR",
+  "params": ["nome", "vencimento", "valor", "link_cobranca"],
+  "header_document": "boleto_pdf",
+  "active": true
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="r-gw-evolution" class="resp-tab-content">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+            </div>
+            <pre><code class="language-json">{
+  "name": "Boletos — Evolution",
+  "canal": "evolution",
+  "evolution_instance_id": "00000000-0000-0000-0000-000000000002",
+  "mensagem_modo": "personalizada",
+  "mensagem_texto": "Olá, {nome}! Seu boleto com vencimento em {vencimento} no valor de R$ {valor} está disponível.\n\nPague pelo link: {link_cobranca}",
+  "enviar_pdf": true,
+  "active": true
+}</code></pre>
+          </div>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 201</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "name": "Boletos — Evolution",
+    "canal": "evolution",
+    "zernio_account_id": null,
+    "template_name": null,
+    "template_language": "pt_BR",
+    "params": [],
+    "header_document": null,
+    "evolution_instance_id": "00000000-0000-0000-0000-000000000002",
+    "mensagem_modo": "personalizada",
+    "mensagem_texto": "Olá, {nome}! ...",
+    "enviar_pdf": true,
+    "register_in_evocrm": false,
+    "active": true,
+    "created_at": "2027-01-05T12:00:00Z",
+    "updated_at": "2027-01-05T12:00:00Z",
+    "url": "https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000",
+    "sgp_config": {
+      "url": "https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000",
+      "do_post": 1,
+      "request_json": 1,
+      "timeout": 60,
+      "headers": {
+        "Content-Type": "application/json",
+        "X-API-Key": "CHAVE_DE_API_DO_KEMOS"
+      },
+      "set_to": "number",
+      "set_msg": "text",
+      "delay": 20
+    }
+  },
+  "warnings": []
+}</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Erro 422 — validação</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Campo(s) desconhecido(s) na mensagem: {cpf}. Use {nome} {vencimento} {valor} {link_cobranca} {boleto_pdf} {telefone} {id_cobranca}",
+    "field": "mensagem_texto"
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         WEBHOOKS — VISÃO GERAL
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="wh-overview">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Webhooks</div>
+          <h1 class="section-title">Visão Geral</h1>
+        </div>
+
+        <p class="section-desc">Configure um endpoint HTTPS no seu servidor para receber notificações do KemOS quando eventos relevantes ocorrerem — ativações, desativações e pagamentos confirmados.</p>
+
+        <h2>Configuração</h2>
+        <p>Acesse <strong>Configurações → Integrações → Webhooks → URL do Endpoint</strong> para registrar seu endpoint. O KemOS fará um <code>POST</code> para essa URL sempre que um evento for disparado.</p>
+
+        <h2>Verificação de assinatura</h2>
+        <p>Cada requisição de webhook inclui o header <code>X-KemOS-Signature</code> com um HMAC-SHA256 gerado a partir do body usando seu <strong>webhook secret</strong>. Sempre valide a assinatura antes de processar o evento.</p>
+
+        <h3>Validar em Node.js</h3>
+
+        <h2>Eventos disponíveis</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Evento</th>
+                <th>Quando dispara</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="event-badge">sub_tenant.created</span></td>
+                <td>Sub-tenant criado com sucesso via API ou painel</td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">sub_tenant.activated</span></td>
+                <td>Hub IA ativado para o sub-tenant</td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">sub_tenant.deactivated</span></td>
+                <td>Acesso desativado via API ou painel</td>
+              </tr>
+              <tr>
+                <td><span class="event-badge">payment.received</span></td>
+                <td>Pagamento confirmado (Pix, boleto ou cartão)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Retry policy</h2>
+        <p>O KemOS tenta entregar cada evento até <strong>3 vezes</strong> em caso de falha (timeout ou status &gt;= 400). O intervalo entre tentativas é de 30s, 5min e 30min respectivamente. Retorne <code>2xx</code> para confirmar o recebimento.</p>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Validar assinatura</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">javascript</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-javascript">const crypto = require('crypto');
+
+function validateWebhook(req, secret) {
+  const signature = req.headers['x-kemos-signature'];
+  const body = JSON.stringify(req.body);
+
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(body)
+    .digest('hex');
+
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(expected)
+  );
+}</code></pre>
+        </div>
+
+        <div style="margin-top:18px;">
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">python</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copiar
+              </button>
+            </div>
+            <pre><code class="language-python">import hmac, hashlib
+
+def validate_webhook(body: bytes, secret: str, sig: str) -> bool:
+    expected = hmac.new(
+        secret.encode(), body, hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(expected, sig)</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         WEBHOOKS — Eventos de Pagamento
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="wh-events">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Webhooks</div>
+          <h1 class="section-title">Eventos de Pagamento</h1>
+        </div>
+
+        <p class="section-desc">Todos os eventos de webhook seguem a mesma estrutura de envelope. O campo <code>event</code> identifica o tipo e o campo <code>data</code> contém os dados específicos do recurso afetado.</p>
+
+        <h2>Estrutura do envelope</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campo</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">event</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>Identificador do evento</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">timestamp</span></td>
+                <td><span class="param-type">string</span></td>
+                <td>ISO 8601 UTC do momento do evento</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">data</span></td>
+                <td><span class="param-type">object</span></td>
+                <td>Dados do recurso associado</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ</span>
+          <div>Webhooks podem chegar fora de ordem em casos de retry. Use o campo <code>timestamp</code> para ordenar eventos e o <code>id</code> do sub-tenant para deduplicação.</div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Payload — sub_tenant.activated</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "event": "sub_tenant.activated",
+  "timestamp": "2026-07-31T22:15:29Z",
+  "data": {
+    "id": "a1b2c3d4-...",
+    "email": "joao@email.com",
+    "name": "João da Silva",
+    "plan": "hub-ia-solo",
+    "parent_tenant_id": "11111111-1111-1111-1111-111111111111"
+  }
+}</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Payload — payment.received</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "event": "payment.received",
+  "timestamp": "2026-07-31T22:20:00Z",
+  "data": {
+    "sub_tenant_id": "a1b2c3d4-...",
+    "amount": 4990,
+    "currency": "BRL",
+    "method": "pix",
+    "reference": "PAY-2026-07-31-001"
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         CÓDIGOS DE ERRO
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="error-codes">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Referência</div>
+          <h1 class="section-title">Códigos de Erro</h1>
+        </div>
+
+        <p class="section-desc">Todas as respostas de erro seguem o mesmo formato de envelope com <code>"ok": false</code> e um objeto <code>error</code> detalhando a causa.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Nome</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="error-code error-4xx">400</span></td>
+                <td>Bad Request</td>
+                <td>Parâmetros faltando ou com formato inválido</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">401</span></td>
+                <td>Unauthorized</td>
+                <td>API Key ausente, inválida ou revogada</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">403</span></td>
+                <td>Forbidden</td>
+                <td>Sem permissão para acessar este recurso</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">404</span></td>
+                <td>Not Found</td>
+                <td>Sub-tenant não encontrado para o ID informado</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">409</span></td>
+                <td>Conflict</td>
+                <td>E-mail já cadastrado com CPF diferente</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">422</span></td>
+                <td>Unprocessable Entity</td>
+                <td>Dados válidos mas regra de negócio violada</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-4xx">429</span></td>
+                <td>Too Many Requests</td>
+                <td>Rate limit excedido — aguarde e tente novamente</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">500</span></td>
+                <td>Internal Server Error</td>
+                <td>Erro no servidor — abra um ticket de suporte</td>
+              </tr>
+              <tr>
+                <td><span class="error-code error-5xx">503</span></td>
+                <td>Service Unavailable</td>
+                <td>Falha temporária — tente novamente em instantes</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>SGP → WhatsApp</h2>
+        <p>Os endpoints do SGP usam o mesmo envelope (<code>error.field</code> aparece quando o erro é de um campo específico) e códigos próprios:</p>
+        <ul>
+          <li><a href="#sgp-receive">Receber Aviso</a> — erros do <code>POST</code> do SGP (<code>INVALID_API_KEY</code>, <code>GATEWAY_NOT_FOUND</code>, <code>SGP_TEXT_UNPARSEABLE</code>, <code>INVALID_PHONE</code>, <code>BOLETO_PDF_INVALID</code>, <code>INSTANCE_NOT_FOUND</code>, <code>RATE_LIMITED</code>…);</li>
+          <li><a href="#sgp-send-errors">Status e Erros de Envio</a> — <code>error_code</code> dos envios assíncronos (<code>SEND_UNCERTAIN</code>, <code>INSTANCE_DISCONNECTED</code>, <code>RECIPIENT_INVALID</code>, <code>PDF_NOT_SENT</code>…) e quais são repetidos automaticamente;</li>
+          <li><a href="#sgp-gateways">Regras de Envio</a> — erros de validação das regras.</li>
+        </ul>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Formato do erro</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "INVALID_CPF",
+    "message": "O CPF informado não é válido.",
+    "field": "cpf"
+  }
+}</code></pre>
+        </div>
+
+        <div style="margin-top:18px;">
+          <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Erro 422 — regra de negócio</p>
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">json</span>
+              <button class="copy-btn" onclick="copyCode(this)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copiar
+              </button>
+            </div>
+            <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "PLAN_NOT_ALLOWED",
+    "message": "O plano 'hub-ia-enterprise' não está disponível para seu tenant.",
+    "field": "plan"
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         PLANOS — VISÃO GERAL
+    ══════════════════════════════════ -->
+    <div class="doc-section no-code" id="planos-overview">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Planos do Revendedor</div>
+          <h1 class="section-title">Visão Geral</h1>
+        </div>
+
+        <p class="section-desc">Planos do revendedor permitem que você defina quais módulos do KemOS serão liberados para cada tipo de cliente — sem depender de planos globais da Kem Soluções.</p>
+
+        <p>Em vez de fixar <code>"plan": "hub-ia-solo"</code> em todas as integrações, você cria planos personalizados no painel e usa o UUID de cada plano na Provisioning API. Isso permite:</p>
+
+        <ul style="margin: 0.75rem 0 0 1.25rem; display:flex; flex-direction:column; gap:0.5rem; color:var(--c-text-secondary, #8b949e); font-size:0.9rem; line-height:1.6;">
+          <li>Segmentar clientes por produto: <em>Internet 500MB + Hub IA</em>, <em>Plano Premium + Financeiro</em>, etc.</li>
+          <li>Controlar exatamente quais módulos cada plano ativa — somente módulos que você mesmo tem habilitado</li>
+          <li>Alterar módulos de um plano a qualquer momento sem mexer na integração</li>
+          <li>Rastrear qual plano originou cada sub-tenant (campo <code>reseller_plan_id</code> na subscription)</li>
+        </ul>
+
+        <div class="callout info" style="margin-top:1.25rem;">
+          <span class="callout-icon">💡</span>
+          <div>Planos do revendedor são criados e gerenciados na tela <strong>/planos</strong> do KemOS. O UUID do plano fica disponível para copiar diretamente na interface.</div>
+        </div>
+
+        <h2>Como funciona</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Etapa</th><th>Onde</th><th>O que acontece</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Criar plano</strong></td>
+                <td>KemOS → /planos</td>
+                <td>Você escolhe os módulos e o sistema gera um UUID único para o plano</td>
+              </tr>
+              <tr>
+                <td><strong>2. Copiar UUID</strong></td>
+                <td>Card do plano</td>
+                <td>Botão "Copiar" ao lado do Plan ID — use este UUID na sua integração</td>
+              </tr>
+              <tr>
+                <td><strong>3. Provisionar</strong></td>
+                <td>Provisioning API</td>
+                <td>Passe o UUID no campo <code>plan</code> — os módulos corretos são ativados automaticamente</td>
+              </tr>
+              <tr>
+                <td><strong>4. Gerenciar</strong></td>
+                <td>KemOS → /clientes</td>
+                <td>Veja todos os sub-tenants provisionados, status e plano utilizado</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         PLANOS — CRIAR
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="planos-criar">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Planos do Revendedor</div>
+          <h1 class="section-title">Criando um Plano</h1>
+        </div>
+
+        <p class="section-desc">Acesse <strong>KemOS → Configurações → Planos</strong> e clique em <em>"+ Novo plano"</em>. O modal exibe todos os módulos disponíveis para o seu tenant, agrupados por categoria.</p>
+
+        <h2>Campos do plano</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Campo</th><th>Obrigatório</th><th>Descrição</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="param-name">Nome</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Nome interno do plano. Ex: <em>"Internet 500MB + Hub IA"</em></td>
+              </tr>
+              <tr>
+                <td><span class="param-name">Descrição</span></td>
+                <td><span class="req-badge req-no">Não</span></td>
+                <td>Texto opcional para identificação interna</td>
+              </tr>
+              <tr>
+                <td><span class="param-name">Módulos</span></td>
+                <td><span class="req-badge req-yes">✅ Sim</span></td>
+                <td>Selecione os módulos que serão liberados para clientes deste plano. Apenas módulos ativos no seu tenant aparecem como opção.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warning">
+          <span class="callout-icon">⚠</span>
+          <div>Você só pode incluir módulos que o seu próprio tenant tem habilitado. Se precisar revender um módulo que não aparece na lista, entre em contato com o suporte da Kem Soluções.</div>
+        </div>
+
+        <h2>Após criar</h2>
+        <p>O plano aparece como um card com o <strong>Plan ID</strong> (UUID) exibido e um botão <em>Copiar</em>. Use este UUID no campo <code>plan</code> da Provisioning API. Você pode editar os módulos do plano a qualquer momento — clientes já provisionados <strong>não</strong> são afetados retroativamente.</p>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">API — criar plano programaticamente</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X POST \
+  https://app.kemsolucoes.com.br/api/tenant/plans \
+  -H "X-API-Key: sua-api-key-aqui" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Internet 500MB + Hub IA",
+    "description": "Plano combo com acesso ao Hub de IA",
+    "modules": ["hub-ia", "hub-ia-busca", "hub-ia-agentes"]
+  }'</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin:18px 0 8px;">Resposta 201</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "data": {
+    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Internet 500MB + Hub IA",
+    "description": "Plano combo com acesso ao Hub de IA",
+    "modules": ["hub-ia", "hub-ia-busca", "hub-ia-agentes"],
+    "status": "active",
+    "created_at": "2026-08-01T00:00:00Z"
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         PLANOS — PROVISIONAR
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="planos-provisionar">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Planos do Revendedor</div>
+          <h1 class="section-title">Provisionando com Plano</h1>
+        </div>
+
+        <p class="section-desc">Com o UUID do plano em mãos, passe-o no campo <code>plan</code> ao criar um sub-tenant. O sistema detecta automaticamente que é um plano do revendedor (formato UUID) e ativa exatamente os módulos configurados.</p>
+
+        <h2>Comportamento do campo <code>plan</code></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Valor do campo <code>plan</code></th><th>Comportamento</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>a1b2c3d4-e5f6-7890-abcd-ef1234567890</code> (UUID)</td>
+                <td>Plano do revendedor — ativa os módulos configurados no plano. Valida que o plano pertence ao seu tenant e está ativo.</td>
+              </tr>
+              <tr>
+                <td><code>hub-ia-solo</code></td>
+                <td>Plano global — ativa o módulo <code>hub-ia</code> (legado, compatível)</td>
+              </tr>
+              <tr>
+                <td><em>omitido</em></td>
+                <td>Usa <code>hub-ia-solo</code> como padrão</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Resposta — campos relacionados ao plano</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Campo</th><th>Descrição</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>modules</code></td>
+                <td>Array com os IDs dos módulos ativados para o sub-tenant</td>
+              </tr>
+              <tr>
+                <td><code>plan</code></td>
+                <td>Plan ID de billing utilizado (<code>hub-ia-revendedor</code> quando plano do revendedor)</td>
+              </tr>
+              <tr>
+                <td><code>group</code></td>
+                <td>Nome do grupo de usuário criado/reutilizado para este conjunto de módulos</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout info">
+          <span class="callout-icon">💡</span>
+          <div>Se o plano do revendedor for <strong>desativado</strong> após o provisionamento, os clientes já criados <strong>não</strong> perdem acesso. O plano é resolvido apenas no momento do provisionamento.</div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Exemplo com plano do revendedor</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">curl</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-bash">curl -X POST \
+  https://app.kemsolucoes.com.br/api/v1/provisioning/sub-tenants \
+  -H "X-API-Key: sua-api-key-aqui" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Maria Souza",
+    "email": "maria@email.com",
+    "cpf": "98765432100",
+    "phone": "11988887777",
+    "plan": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "send_welcome": true,
+    "metadata": {
+      "sgp_client_id": "33001",
+      "plano_internet": "500MB"
+    }
+  }'</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin:18px 0 8px;">Resposta 201</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": true,
+  "status": "created",
+  "data": {
+    "id": "b9c8d7e6-f5a4-3210-fedc-ba9876543210",
+    "email": "maria@email.com",
+    "name": "Maria Souza",
+    "plan": "hub-ia-revendedor",
+    "portal_url": "https://app.kemsolucoes.com.br",
+    "parent_tenant_id": "11111111-1111-1111-1111-111111111111",
+    "group": "Internet 500MB + Hub IA",
+    "modules": ["hub-ia", "hub-ia-busca", "hub-ia-agentes"],
+    "credentials": {
+      "email": "maria@email.com",
+      "temporary_password": "HubIAzx9t42801"
+    },
+    "created_at": "2026-08-01T12:00:00Z"
+  }
+}</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin:18px 0 8px;">Erro — plano não encontrado</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "RESELLER_PLAN_NOT_FOUND",
+    "message": "Plano não encontrado ou inativo para este tenant.",
+    "field": "plan"
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         RATE LIMITS
+    ══════════════════════════════════ -->
+    <div class="doc-section" id="rate-limits">
+      <div class="section-prose">
+        <div class="section-header">
+          <div class="section-breadcrumb">Referência</div>
+          <h1 class="section-title">Rate Limits</h1>
+        </div>
+
+        <p class="section-desc">Para garantir estabilidade da plataforma, a API aplica limites de requisições por API Key. Os limites são compartilhados entre todos os endpoints.</p>
+
+        <div class="rate-grid">
+          <div class="rate-card">
+            <div class="rate-value">100</div>
+            <div class="rate-label">requisições por minuto</div>
+          </div>
+          <div class="rate-card">
+            <div class="rate-value">1.000</div>
+            <div class="rate-label">requisições por hora</div>
+          </div>
+        </div>
+
+        <h2>Headers de controle</h2>
+        <p>Cada resposta da API inclui os seguintes headers para monitorar seu consumo:</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Header</th>
+                <th>Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>X-RateLimit-Limit</code></td>
+                <td>Limite máximo de requisições no período</td>
+              </tr>
+              <tr>
+                <td><code>X-RateLimit-Remaining</code></td>
+                <td>Requisições restantes no período atual</td>
+              </tr>
+              <tr>
+                <td><code>X-RateLimit-Reset</code></td>
+                <td>Timestamp Unix de quando o limite é resetado</td>
+              </tr>
+              <tr>
+                <td><code>Retry-After</code></td>
+                <td>Segundos para aguardar (presente apenas em 429)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Endpoint do SGP</h2>
+        <p>O <code>POST /api/v1/whatsapp/sgp/{gateway_id}</code> tem limite próprio de <strong>120 requisições por minuto por chave <code>fc_sgp_</code></strong>. Acima disso a resposta é <code>429</code> com <code>"code": "RATE_LIMITED"</code> (sem os headers <code>X-RateLimit-*</code>). O envio pelo WhatsApp tem ritmo separado: no canal Evolution, no máximo <strong>8 mensagens por minuto por instância</strong> — o excedente fica na fila e sai nos minutos seguintes, sem erro para o SGP.</p>
+
+        <div class="callout warning">
+          <span class="callout-icon">⚠</span>
+          <div>Se você precisar de limites maiores para integrações de alto volume (SGPs, ERPs com muitos clientes), entre em contato com o suporte para habilitar um plano API dedicado.</div>
+        </div>
+      </div>
+
+      <div class="section-code-panel">
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:12px;">Headers — exemplo de resposta</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">http response headers</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-http">HTTP/1.1 200 OK
+Content-Type: application/json
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 84
+X-RateLimit-Reset: 1753996800</code></pre>
+        </div>
+
+        <p style="color:#7d8590; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin: 18px 0 8px;">Resposta 429 — rate limit excedido</p>
+        <div class="code-block">
+          <div class="code-block-header">
+            <span class="code-lang">json</span>
+            <button class="copy-btn" onclick="copyCode(this)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+          <pre><code class="language-json">{
+  "ok": false,
+  "error": {
+    "code": "RATE_LIMIT_EXCEEDED",
+    "message": "Limite de requisições atingido. Tente novamente em 42 segundos.",
+    "retry_after": 42
+  }
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      KemOS API v1 — &copy; 2026 Kem Soluções
+    </div>
+
+  </div><!-- .content -->
+</div><!-- .main -->
+
+<script>
+  // ── Highlight.js ──
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('pre code').forEach(el => {
+      hljs.highlightElement(el);
+    });
+  });
+
+  // ── Copy button ──
+  function copyCode(btn) {
+    const pre = btn.closest('.code-block').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copiado!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  // ── Sidebar nav active ──
+  function setActive(el) {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+    // Close mobile sidebar on nav click
+    if (window.innerWidth < 768) closeSidebar();
+  }
+
+  // ── Section collapse ──
+  function toggleSection(id) {
+    const sec = document.getElementById(id);
+    sec.classList.toggle('collapsed');
+  }
+
+  // ── Tab switching ──
+  function switchTab(btn, targetId) {
+    const panel = btn.closest('.section-code-panel');
+    panel.querySelectorAll('.resp-tab').forEach(t => t.classList.remove('active'));
+    panel.querySelectorAll('.resp-tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(targetId).classList.add('active');
+  }
+
+  // ── Try it toggle ──
+  function toggleTryIt(btn) {
+    btn.classList.toggle('open');
+    const panel = btn.nextElementSibling;
+    panel.classList.toggle('open');
+  }
+
+  // ── Mobile sidebar ──
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+  const hamburger = document.getElementById('hamburger-btn');
+
+  function openSidebar() {
+    sidebar.classList.add('open');
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSidebar() {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  hamburger && hamburger.addEventListener('click', openSidebar);
+  overlay && overlay.addEventListener('click', closeSidebar);
+
+  // ── Scroll spy ──
+  const sections = [
+    'bem-vindo','primeiros-passos','api-keys',
+    'prov-overview','prov-create','prov-list','prov-get','prov-update','prov-delete',
+    'sgp-overview','sgp-config','sgp-receive','sgp-send-get','sgp-sends-list','sgp-send-errors','sgp-gateways',
+    'wh-overview','wh-events','error-codes','rate-limits'
+  ];
+
+  const navLinks = {};
+  sections.forEach(id => {
+    const link = document.querySelector(`.nav-item[href="#${id}"]`);
+    if (link) navLinks[id] = link;
+  });
+
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(() => {
+        let current = sections[0];
+        sections.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            const top = el.getBoundingClientRect().top;
+            if (top <= 100) current = id;
+          }
+        });
+        Object.keys(navLinks).forEach(id => {
+          navLinks[id].classList.toggle('active', id === current);
+        });
+        ticking = false;
+      });
+      ticking = true;
+    }
+  });
+</script>
+</body>
+</html>
