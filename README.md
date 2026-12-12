@@ -6,7 +6,7 @@ Documentação pública da API do KemOS. Site estático publicado pela Vercel a 
 
 | Arquivo | O que é |
 |---|---|
-| `openapi.yaml` | **Fonte da documentação** (OpenAPI 3.1). Endpoints, exemplos, textos das seções (Markdown em `info.description` e nas descrições das tags) e webhooks. |
+| `openapi.yaml` | **Fonte da documentação** (OpenAPI 3.1). Endpoints, exemplos, textos das seções (Markdown em `info.description` e nas descrições das tags). |
 | `index.html` | Página que carrega o Scalar API Reference e aponta para `/openapi.yaml`. |
 | `assets/scalar-config.js` | Configuração do Scalar (tema, idioma, clientes de código, "Testar" sem proxy, sem telemetria). Fica fora do HTML para a CSP aceitar só scripts de `'self'`. |
 | `assets/kemos.css`, `assets/favicon.svg` | Cabeçalho e identidade KemOS. |

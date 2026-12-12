@@ -179,61 +179,6 @@ info:
 
     Para integrações de alto volume (SGPs, ERPs com muitos clientes), fale com o suporte.
 
-    # Webhooks
-
-    Configure um endpoint HTTPS no seu servidor para receber notificações do KemOS quando eventos relevantes
-    ocorrerem: ativações, desativações e pagamentos confirmados. Os eventos e o formato do corpo estão na
-    seção **Webhooks** do menu.
-
-    > **Disponibilidade:** confirme com o suporte da Kem Soluções se o envio de webhooks já está habilitado
-    > para a sua conta antes de depender deles na sua integração.
-
-    ## Configuração
-
-    O endpoint é cadastrado pela equipe KemOS a pedido do revendedor (URL HTTPS e segredo de assinatura).
-    O KemOS faz um `POST` para essa URL sempre que um evento é disparado.
-
-    ## Verificação de assinatura
-
-    Cada requisição inclui o header `X-KemOS-Signature` com um HMAC-SHA256 (hexadecimal) do corpo bruto da
-    requisição, gerado com o seu segredo de webhook. Sempre valide a assinatura antes de processar o evento.
-
-    ```javascript
-    const crypto = require('crypto');
-
-    // rawBody: o corpo exatamente como chegou (Buffer), antes de qualquer JSON.parse
-    function validarWebhook(rawBody, signature, secret) {
-      const esperado = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
-      const a = Buffer.from(signature || '', 'utf8');
-      const b = Buffer.from(esperado, 'utf8');
-      return a.length === b.length && crypto.timingSafeEqual(a, b);
-    }
-    ```
-
-    ```python
-    import hmac, hashlib
-
-    def validar_webhook(body: bytes, secret: str, sig: str) -> bool:
-        esperado = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-        return hmac.compare_digest(esperado, sig or "")
-    ```
-
-    ## Política de novas tentativas
-
-    O KemOS tenta entregar cada evento até 3 vezes em caso de falha (timeout ou status >= 400), com
-    intervalos de 30 s, 5 min e 30 min. Responda `2xx` para confirmar o recebimento.
-
-    ## Envelope
-
-    | Campo | Tipo | Descrição |
-    |---|---|---|
-    | `event` | string | Identificador do evento |
-    | `timestamp` | string | ISO 8601 UTC do momento do evento |
-    | `data` | object | Dados do recurso associado |
-
-    Webhooks podem chegar fora de ordem em casos de nova tentativa. Use `timestamp` para ordenar os eventos
-    e o `id` do sub-tenant para deduplicar.
-
 servers:
   - url: https://app.kemsolucoes.com.br
     description: Produção
@@ -1511,112 +1456,6 @@ paths:
         '500':
           $ref: '#/components/responses/RegraErroInterno'
 
-webhooks:
-  sub_tenant.created:
-    post:
-      operationId: webhookSubTenantCriado
-      summary: sub_tenant.created
-      description: Sub-tenant criado com sucesso via API ou painel.
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/AssinaturaWebhook'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EventoSubTenant'
-            example:
-              event: sub_tenant.created
-              timestamp: "2027-01-05T12:00:00Z"
-              data:
-                id: 00000000-0000-0000-0000-000000000010
-                email: maria@exemplo.com.br
-                name: Maria Silva
-                plan: hub-ia-revendedor
-                parent_tenant_id: 11111111-1111-1111-1111-111111111111
-      responses:
-        '200':
-          $ref: '#/components/responses/WebhookRecebido'
-  sub_tenant.activated:
-    post:
-      operationId: webhookSubTenantAtivado
-      summary: sub_tenant.activated
-      description: Hub IA ativado para o sub-tenant.
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/AssinaturaWebhook'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EventoSubTenant'
-            example:
-              event: sub_tenant.activated
-              timestamp: "2027-01-05T12:15:29Z"
-              data:
-                id: 00000000-0000-0000-0000-000000000010
-                email: maria@exemplo.com.br
-                name: Maria Silva
-                plan: hub-ia-revendedor
-                parent_tenant_id: 11111111-1111-1111-1111-111111111111
-      responses:
-        '200':
-          $ref: '#/components/responses/WebhookRecebido'
-  sub_tenant.deactivated:
-    post:
-      operationId: webhookSubTenantDesativado
-      summary: sub_tenant.deactivated
-      description: Acesso do sub-tenant desativado via API ou painel.
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/AssinaturaWebhook'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EventoSubTenant'
-            example:
-              event: sub_tenant.deactivated
-              timestamp: "2027-02-05T12:00:00Z"
-              data:
-                id: 00000000-0000-0000-0000-000000000010
-                email: maria@exemplo.com.br
-                name: Maria Silva
-                plan: hub-ia-revendedor
-                parent_tenant_id: 11111111-1111-1111-1111-111111111111
-      responses:
-        '200':
-          $ref: '#/components/responses/WebhookRecebido'
-  payment.received:
-    post:
-      operationId: webhookPagamentoRecebido
-      summary: payment.received
-      description: Pagamento confirmado (Pix, boleto ou cartão).
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/AssinaturaWebhook'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EventoPagamento'
-            example:
-              event: payment.received
-              timestamp: "2027-01-05T12:20:00Z"
-              data:
-                sub_tenant_id: 00000000-0000-0000-0000-000000000010
-                amount: 4990
-                currency: BRL
-                method: pix
-                reference: PAY-2027-01-05-001
-      responses:
-        '200':
-          $ref: '#/components/responses/WebhookRecebido'
-
 components:
   securitySchemes:
     apiKeyHeader:
@@ -1644,15 +1483,6 @@ components:
         type: string
         format: uuid
       example: 00000000-0000-0000-0000-000000000010
-    AssinaturaWebhook:
-      name: X-KemOS-Signature
-      in: header
-      required: true
-      description: HMAC-SHA256 (hexadecimal) do corpo bruto, gerado com o seu segredo de webhook.
-      schema:
-        type: string
-      example: "0000000000000000000000000000000000000000000000000000000000000000"
-
   headers:
     NoStore:
       description: Respostas do SGP → WhatsApp não são armazenadas em cache.
@@ -2175,60 +2005,6 @@ components:
           items:
             type: string
 
-    EventoSubTenant:
-      type: object
-      required: [event, timestamp, data]
-      properties:
-        event:
-          type: string
-          enum: [sub_tenant.created, sub_tenant.activated, sub_tenant.deactivated]
-        timestamp:
-          type: string
-          format: date-time
-        data:
-          type: object
-          properties:
-            id:
-              type: string
-              format: uuid
-            email:
-              type: string
-            name:
-              type: string
-            plan:
-              type: string
-            parent_tenant_id:
-              type: string
-              format: uuid
-
-    EventoPagamento:
-      type: object
-      required: [event, timestamp, data]
-      properties:
-        event:
-          type: string
-          const: payment.received
-        timestamp:
-          type: string
-          format: date-time
-        data:
-          type: object
-          properties:
-            sub_tenant_id:
-              type: string
-              format: uuid
-            amount:
-              type: integer
-              description: Valor em centavos.
-            currency:
-              type: string
-              examples: [BRL]
-            method:
-              type: string
-              enum: [pix, boleto, cartao]
-            reference:
-              type: string
-
   responses:
     JsonInvalido:
       description: Corpo ausente ou não é um objeto JSON.
@@ -2457,5 +2233,3 @@ components:
             error:
               code: INTERNAL
               message: Não foi possível salvar a regra.
-    WebhookRecebido:
-      description: Responda qualquer `2xx` para confirmar o recebimento. Outro status (ou timeout) gera nova tentativa.
