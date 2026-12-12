@@ -1,0 +1,2235 @@
+openapi: 3.1.0
+
+info:
+  title: KemOS API
+  version: "1.0.0"
+  summary: API para integradores, ISPs e revendedores do KemOS.
+  contact:
+    name: Suporte Kem Soluções
+    url: https://app.kemsolucoes.com.br
+  description: |
+    A API do **KemOS** permite que ISPs e revendedores provisionem automaticamente o acesso ao
+    Hub de IA para seus clientes de internet e enviem pelo WhatsApp os avisos de cobrança do SGP.
+    Integre seu formulário de cadastro, ERP, sistema de billing ou SGP diretamente com o KemOS.
+
+    A API segue as convenções REST. Todas as respostas são em JSON. Use
+    `Content-Type: application/json` em todas as requisições com corpo.
+
+    > Versão anterior da documentação: [docs.kemsolucoes.com.br/legado.html](/legado.html)
+
+    # Primeiros passos
+
+    Siga os três passos abaixo para fazer sua primeira chamada à API em poucos minutos.
+
+    1. **Gere sua API Key.** No painel do KemOS, acesse **Configurações → Integrações → Chaves de API → Gerar Nova Chave**.
+       Guarde o token com segurança: ele não será exibido novamente após ser gerado.
+    2. **Faça sua primeira chamada.** Envie a API Key no header `X-API-Key`. Teste com
+       `GET /api/v1/provisioning/sub-tenants` para listar os clientes existentes.
+    3. **Experimente aqui mesmo.** Em cada endpoint, o botão **Experimentar** (Test Request) envia a requisição
+       real, direto do seu navegador para `https://app.kemsolucoes.com.br`. A chave digitada não é salva
+       pela documentação e não passa por nenhum servidor intermediário.
+
+    Cada tenant (ISP/revendedor) tem suas próprias API Keys. Sub-tenants criados via API são
+    vinculados automaticamente ao seu tenant e a um grupo de usuários com os módulos do plano.
+
+    ```bash
+    BASE="https://app.kemsolucoes.com.br/api/v1"
+    KEY="fc_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+    # Listar sub-tenants
+    curl "$BASE/provisioning/sub-tenants" \
+      -H "X-API-Key: $KEY"
+    ```
+
+    # Autenticação
+
+    O KemOS autentica cada requisição por **API Key** enviada no header. Não há OAuth nem sessão
+    para os endpoints públicos.
+
+    ## Escopos de chave
+
+    Cada API Key tem um escopo, identificado pelo prefixo. Um endpoint só aceita chaves do seu escopo:
+    uma chave do SGP não cria sub-tenants e uma chave de provisionamento não envia avisos do SGP
+    (ambos respondem `401 INVALID_API_KEY`).
+
+    | Prefixo | Escopo | Uso | Onde gerar |
+    |---|---|---|---|
+    | `fc_live_` | Provisionamento | Provisioning API (sub-tenants). Exige plano de revenda ativo: sem ele a resposta é `403 RESELLER_REQUIRED` | Configurações → Integrações → Chaves de API |
+    | `fc_sgp_` | SGP | SGP → WhatsApp: recebe avisos do SGP e consulta envios. Exige o módulo Zernio no plano | Avisos do SGP pelo WhatsApp (`/zernio/instancias/sgp`) |
+
+    ## Headers
+
+    | Header | Onde | Valor |
+    |---|---|---|
+    | `X-API-Key` | Todos os endpoints com chave | `fc_live_...` ou `fc_sgp_...` |
+    | `Authorization` | Só endpoints SGP → WhatsApp | `Bearer fc_sgp_...` (usado quando `X-API-Key` não é enviado) |
+    | `Content-Type` | Requisições com corpo | `application/json` |
+
+    Nos endpoints SGP → WhatsApp, aspas em volta do valor e espaços extras são ignorados.
+    A Provisioning API aceita **apenas** `X-API-Key`. Sem o header, ela responde
+    `401 MISSING_API_KEY`; com uma chave inválida, revogada ou de outro escopo, `401 INVALID_API_KEY`.
+
+    > **Nunca exponha sua API Key em código que roda no navegador do usuário final.** Use-a sempre no
+    > servidor (backend próprio, automação server-side). Para testar pelo botão Experimentar desta página,
+    > prefira uma chave de teste e revogue-a depois.
+
+    ## Como gerar uma API Key
+
+    Acesse **Configurações → Integrações → Chaves de API → Gerar Nova Chave** no painel do KemOS. Defina um
+    nome descritivo para identificar a origem da integração (ex.: "SGP Produção", "Billing").
+
+    Chaves do SGP (`fc_sgp_`) são geradas na tela **Avisos do SGP pelo WhatsApp** (`/zernio/instancias/sgp`),
+    por um administrador da conta. O texto completo da chave é exibido uma única vez, na criação.
+
+    ## Rotação de chaves
+
+    Recomendamos rotacionar as API Keys a cada 90 dias ou sempre que um colaborador com acesso à chave deixar
+    o time. Chaves revogadas param de funcionar imediatamente.
+
+    # Planos do Revendedor
+
+    Planos do revendedor permitem definir quais módulos do KemOS serão liberados para cada tipo de cliente,
+    sem depender dos planos globais da Kem Soluções. Em vez de fixar `"plan": "hub-ia-solo"` em todas as
+    integrações, você cria planos no painel e usa o **UUID** de cada plano no campo `plan` da Provisioning API.
+    Isso permite:
+
+    - segmentar clientes por produto (Internet 500MB + Hub IA, Plano Premium + Financeiro etc.);
+    - controlar exatamente quais módulos cada plano ativa (somente módulos que o seu tenant tem habilitados);
+    - alterar os módulos de um plano a qualquer momento sem mexer na integração;
+    - rastrear qual plano originou cada sub-tenant (a assinatura guarda o plano do revendedor).
+
+    ## Como funciona
+
+    | Etapa | Onde | O que acontece |
+    |---|---|---|
+    | 1. Criar plano | KemOS → Configurações → Planos (`/planos`) | Você escolhe os módulos e o sistema gera um UUID para o plano |
+    | 2. Copiar UUID | Card do plano | Botão **Copiar** ao lado do Plan ID |
+    | 3. Provisionar | `POST /api/v1/provisioning/sub-tenants` | Passe o UUID no campo `plan`: os módulos do plano são ativados |
+    | 4. Gerenciar | KemOS → Clientes (`/clientes`) | Veja os sub-tenants provisionados, status e plano |
+
+    ## Criando um plano
+
+    No painel, clique em **+ Novo plano**. O modal mostra os módulos disponíveis para o seu tenant,
+    agrupados por categoria.
+
+    | Campo | Obrigatório | Descrição |
+    |---|---|---|
+    | Nome | Sim | Nome interno do plano. Ex.: "Internet 500MB + Hub IA" |
+    | Descrição | Não | Texto opcional para identificação interna |
+    | Módulos | Sim | Módulos liberados para clientes deste plano. Apenas módulos ativos no seu tenant aparecem |
+
+    Você só pode incluir módulos que o seu próprio tenant tem habilitados. Para revender um módulo que não
+    aparece na lista, fale com o suporte da Kem Soluções. Os planos são criados e editados pelo painel
+    (não há endpoint público com API Key para isso). Editar os módulos de um plano não altera clientes já
+    provisionados.
+
+    ## Comportamento do campo `plan`
+
+    | Valor | Comportamento |
+    |---|---|
+    | UUID de um plano do revendedor | Ativa os módulos configurados no plano. O plano precisa pertencer ao seu tenant e estar ativo; senão `422 RESELLER_PLAN_NOT_FOUND` |
+    | `hub-ia-solo` | Plano global (legado, compatível). Ativa o módulo `hub-ia` |
+    | Outro id de plano global | Aceito só se o plano estiver ativo e não for um plano de revenda; senão `422 PLAN_NOT_ALLOWED` |
+    | omitido | Usa `hub-ia-solo` |
+
+    Se o plano do revendedor for desativado depois do provisionamento, os clientes já criados não perdem
+    acesso: o plano é resolvido apenas no momento do provisionamento.
+
+    # Erros
+
+    Todas as respostas de erro seguem o mesmo envelope, com `"ok": false` e um objeto `error`.
+    `error.field` aparece quando o erro se refere a um campo específico.
+
+    ```json
+    {
+      "ok": false,
+      "error": {
+        "code": "MISSING_CPF",
+        "message": "O campo cpf é obrigatório.",
+        "field": "cpf"
+      }
+    }
+    ```
+
+    | HTTP | Significado |
+    |---|---|
+    | 400 | Corpo ausente ou não é JSON válido |
+    | 401 | API Key ausente, inválida, revogada ou de outro escopo |
+    | 402 | Conta suspensa por pendência de pagamento (endpoints SGP) |
+    | 403 | Sem permissão (ex.: tenant não é revendedor, módulo fora do plano, chave não aceita no endpoint) |
+    | 404 | Recurso não encontrado (ou de outra conta) |
+    | 409 | Conflito (ex.: e-mail já cadastrado, regra de envio mal configurada) |
+    | 413 | Corpo grande demais |
+    | 422 | Dados inválidos ou regra de negócio violada |
+    | 429 | Limite de requisições atingido |
+    | 500 | Erro interno. Abra um chamado de suporte |
+    | 503 | Falha temporária. Tente novamente em instantes |
+
+    Os códigos específicos de cada endpoint estão listados nas respostas de cada operação. Os códigos de
+    erro dos envios assíncronos do WhatsApp (`error_code`) estão em **Avisos do SGP**.
+
+    # Rate limits
+
+    - `POST /api/v1/whatsapp/sgp/{gateway_id}`: até **120 requisições por minuto por chave** `fc_sgp_`.
+      Acima disso a resposta é `429` com `"code": "RATE_LIMITED"` (sem headers `X-RateLimit-*`).
+    - O envio pelo WhatsApp tem ritmo separado: no canal Evolution, no máximo **8 mensagens por minuto por
+      instância**. O excedente fica na fila e sai nos minutos seguintes, sem erro para o SGP.
+    - Provisioning API: não há cota publicada nem headers `X-RateLimit-*`. Evite rajadas (faça as chamadas
+      em sequência) e trate `503` com novas tentativas espaçadas.
+
+    Para integrações de alto volume (SGPs, ERPs com muitos clientes), fale com o suporte.
+
+servers:
+  - url: https://app.kemsolucoes.com.br
+    description: Produção
+
+security:
+  - apiKeyHeader: []
+
+tags:
+  - name: Sub-tenants
+    x-displayName: Sub-tenants
+    description: |
+      A Provisioning API cria e gerencia **sub-tenants**: os clientes finais do seu provedor que terão
+      acesso ao Hub de IA e aos demais módulos do plano.
+
+      - **Autenticação:** `X-API-Key: fc_live_...` (chave de provisionamento). O tenant da chave precisa
+        ter um plano de revenda ativo; a revenda é conferida a cada chamada (`403 RESELLER_REQUIRED` se não
+        tiver; `503 RESELLER_CHECK_UNAVAILABLE` se a conferência falhar agora).
+      - **Base URL:** `https://app.kemsolucoes.com.br/api/v1`
+      - Cada sub-tenant só é visível para o revendedor que o criou. Um id de outro revendedor responde `404`.
+
+      | Método | Endpoint | Descrição |
+      |---|---|---|
+      | POST | `/provisioning/sub-tenants` | Cria e ativa um sub-tenant |
+      | GET | `/provisioning/sub-tenants` | Lista sub-tenants paginados |
+      | GET | `/provisioning/sub-tenants/{id}` | Busca um sub-tenant por UUID |
+      | PATCH | `/provisioning/sub-tenants/{id}` | Atualiza nome e telefone |
+      | DELETE | `/provisioning/sub-tenants/{id}` | Desativa o acesso (reversível) |
+
+  - name: Avisos do SGP
+    x-displayName: Avisos do SGP
+    description: |
+      A API **SGP → WhatsApp** recebe os avisos de cobrança que o SGP dispara pelo seu gateway HTTP genérico e
+      os envia ao cliente pelo WhatsApp: pelo seu número na Zernio (modelo aprovado) ou por uma instância
+      Evolution API do Disparador, com o PDF do boleto quando configurado.
+
+      Disponível para contas com o módulo Zernio no plano. Conta suspensa por pendência de pagamento recebe
+      `402 TENANT_SUSPENDED`; módulo fora do plano, `403 MODULE_NOT_ENABLED`.
+
+      ## Como funciona
+
+      1. **Crie uma regra de envio.** No painel, em **Avisos do SGP pelo WhatsApp** (`/zernio/instancias/sgp`),
+         crie uma regra escolhendo o canal (`zernio` ou `evolution`). Cada regra tem um `gateway_id` e uma URL própria.
+      2. **Gere uma chave `fc_sgp_`.** Na mesma tela, gere a API Key de escopo SGP. Ela só recebe avisos e
+         consulta o status de um envio.
+      3. **Cole a URL e a chave no SGP.** O SGP faz um `POST` para a URL da regra a cada aviso. O KemOS valida,
+         deduplica, coloca o envio na fila e responde na hora com um `send_id`.
+
+      | Método | Endpoint | Auth | Descrição |
+      |---|---|---|---|
+      | POST | `/whatsapp/sgp/{gateway_id}` | Chave `fc_sgp_` | Recebe um aviso do SGP e enfileira o envio |
+      | GET | `/whatsapp/sends/{send_id}` | Chave `fc_sgp_` ou sessão | Status de um envio |
+      | GET | `/whatsapp/sends` | Sessão (admin) | Lista os envios recentes |
+      | GET/POST/PATCH/DELETE | `/whatsapp/sgp-gateways` | Sessão (admin) | Regras de envio |
+
+      > A chave `fc_sgp_` fica guardada no SGP, um sistema de terceiro. Por isso ela só envia avisos e consulta
+      > um envio pelo `send_id` (sempre com telefone mascarado). Regras de envio e a lista de envios exigem
+      > **sessão de administrador logado no KemOS**; com uma API Key esses endpoints respondem
+      > `403 API_KEY_NOT_ALLOWED`. Por isso eles **não funcionam pelo botão Experimentar** desta página.
+
+      ## Configurando no SGP
+
+      1. **Copie a URL da regra.** Na tela Avisos do SGP pelo WhatsApp, cada regra mostra a URL pronta:
+         `https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/{gateway_id}`
+      2. **Configure o gateway no SGP.** Método `POST`, corpo em JSON, campo do telefone = `number`, campo da
+         mensagem = `text` e timeout de 60 segundos (o tempo máximo que o SGP espera).
+      3. **Adicione o header da chave.** `X-API-Key: fc_sgp_...`. Se o SGP só permitir o header de autorização,
+         use `Authorization: Bearer fc_sgp_...`. Aspas em volta do valor são toleradas.
+      4. **Teste.** Dispare um aviso de teste para o seu próprio número. A resposta deve ser `"status": "queued"`.
+         Reenvie a mesma cobrança para o mesmo número: a resposta deve ser `"status": "duplicate"`, sinal de que
+         a deduplicação está funcionando e o cliente não receberá a mensagem duas vezes.
+
+      Configuração do gateway no SGP:
+
+      ```json
+      {
+        "url": "https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000",
+        "do_post": 1,
+        "request_json": 1,
+        "timeout": 60,
+        "headers": {
+          "Content-Type": "application/json",
+          "X-API-Key": "fc_sgp_xxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "set_to": "number",
+        "set_msg": "text",
+        "delay": 20
+      }
+      ```
+
+      ## Texto esperado do SGP
+
+      O KemOS extrai os campos do texto padrão do aviso de cobrança do SGP:
+
+      | Campo | Como é extraído |
+      |---|---|
+      | `nome` | Trecho entre "bem" e a primeira vírgula, sem `*` (ex.: `*MARIA* *SILVA*` → `MARIA SILVA`) |
+      | `vencimento` | Texto entre `*` depois de "vencimento em" |
+      | `valor` | Texto entre `*` depois de "valor de" |
+      | `link_cobranca` | URL `https://…/public/cobranca/<id>` (a barra final é descartada). Sempre obrigatório: é a chave da deduplicação |
+      | `id_cobranca` | O `<id>` no fim do link da cobrança |
+      | `boleto_pdf` | O link da cobrança trocando `/public/cobranca/` por `/boleto/` e somando `.pdf` |
+      | `telefone` | Dígitos de `number`. Com 10–11 dígitos recebe o DDI 55; com 12–13 dígitos precisa começar com 55 |
+
+      Os campos `delay` e `timeout` que o SGP inclui no corpo são ignorados. O corpo aceita no máximo 32 KB.
+
+      ## Envio assíncrono
+
+      A resposta do `POST` só confirma que o aviso foi aceito e enfileirado (`"status": "queued"`), não que a
+      mensagem já chegou. O envio é tentado logo após a resposta e, se não terminar, por um worker que roda a
+      cada minuto. No canal `evolution` cada instância envia no máximo 8 avisos por minuto; o excedente é adiado
+      automaticamente, sem perder tentativas. Acompanhe o resultado com `GET /api/v1/whatsapp/sends/{send_id}`.
+
+      ## Deduplicação (24 h)
+
+      O mesmo aviso não é enviado duas vezes: mesmo telefone + mesma cobrança (o id no link
+      `/public/cobranca/<id>`) dentro de 24 horas retorna `"status": "duplicate"` com o `send_id` do envio
+      original. A verificação vale para toda a conta e é compartilhada entre os canais Zernio e Evolution:
+      duas regras diferentes não enviam a mesma cobrança ao mesmo número.
+
+      Bloqueiam um novo envio os envios anteriores na fila, enviados ou que falharam com resultado incerto
+      (`SEND_UNCERTAIN`, `SEND_INTERRUPTED`). Um envio que falhou de forma definitiva (ex.: `RECIPIENT_INVALID`)
+      não bloqueia: um novo aviso do SGP gera um novo envio.
+
+      ## Status do envio
+
+      | Status | Significado |
+      |---|---|
+      | `queued` | Na fila, sendo enviado agora ou aguardando nova tentativa (`next_attempt_at`). O estado interno de envio em andamento também aparece como `queued` |
+      | `sent` | Mensagem aceita pela Zernio ou pela Evolution API. Pode vir com `error_code` informativo (`PDF_NOT_SENT`, `NO_MESSAGE_ID`) |
+      | `failed` | Falha definitiva ou tentativas esgotadas. Veja `error_code` |
+      | `duplicate` | Aviso repetido (mesmo telefone + cobrança em 24 h); nada foi enviado. `duplicate_of` aponta o original |
+
+      ## Novas tentativas
+
+      Erros marcados como repetíveis voltam para a fila com espera de **30 s, 2 min, 5 min e 15 min**, até
+      **5 tentativas**; esgotadas, o envio fica `failed`. No canal Evolution, o adiamento pelo limite de 8 envios
+      por minuto da instância não conta como tentativa. Erros de resultado incerto nunca são repetidos
+      automaticamente, para não duplicar a mensagem.
+
+      ## Códigos de erro do envio (`error_code`)
+
+      | Código | Canal | Repete? | Significado |
+      |---|---|---|---|
+      | `RATE_LIMITED` | Ambos | Sim | Limite de mensagens atingido no provedor (429) |
+      | `SEND_UNCERTAIN` | Ambos | Não | O pedido saiu e não houve confirmação (timeout, conexão caída, erro 5xx sem motivo). A mensagem pode ter sido entregue: confira antes de reenviar. Bloqueia novo aviso da mesma cobrança por 24 h |
+      | `SEND_INTERRUPTED` | Ambos | Não | Envio interrompido antes da confirmação. Mesmo tratamento de `SEND_UNCERTAIN` |
+      | `INVALID_SEND` | Ambos | Não | Dados do envio incompletos ou indisponíveis |
+      | `ZERNIO_UNAVAILABLE` | Zernio | Sim | Não foi possível conectar à Zernio (o pedido não saiu) |
+      | `ZERNIO_ERROR` | Zernio | Não | Zernio respondeu 5xx com código de erro explícito |
+      | `ZERNIO_REJECTED` | Zernio | Não | Zernio recusou o envio (inclui limite do plano da Zernio) |
+      | `WHATSAPP_NOT_CONNECTED` | Zernio | Não | Integração Zernio não configurada, chave inválida ou sem acesso à conta |
+      | `TEMPLATE_NOT_APPROVED` | Zernio | Não | Modelo aprovado não encontrado (confira nome e idioma) |
+      | `TEMPLATE_CHECK_UNAVAILABLE` | Zernio | Sim | Não foi possível conferir o modelo na Zernio antes de enviar |
+      | `TEMPLATE_PARAMS_REJECTED` | Zernio | Não | Variáveis do modelo recusadas |
+      | `HEADER_MEDIA_REJECTED` | Zernio | Não | Documento do topo (PDF do boleto) recusado |
+      | `HEADER_DOCUMENT_REQUIRED` | Zernio | Não | O modelo tem documento no topo e o envio não tem o PDF do boleto. Não enviado, para não sair o PDF de exemplo |
+      | `RECIPIENT_BLOCKED` | Zernio | Não | O contato não aceita mensagens da empresa |
+      | `EVOGO_UNAVAILABLE` | Evolution | Sim | Não foi possível conectar à Evolution API ou ler a instância (o pedido não saiu) |
+      | `EVOGO_REJECTED` | Evolution | Não | A Evolution API recusou o envio (demais 4xx) |
+      | `INSTANCE_DISCONNECTED` | Evolution | Sim | Instância desconectada do WhatsApp. Reconecte (QR code) no Disparador |
+      | `INSTANCE_NOT_FOUND` | Evolution | Não | Instância excluída ou inexistente |
+      | `INSTANCE_UNAUTHORIZED` | Evolution | Não | Token da instância recusado: reconecte a instância |
+      | `RECIPIENT_INVALID` | Evolution | Não | Número sem WhatsApp ou inválido |
+      | `RECIPIENT_BLACKLISTED` | Evolution | Não | Telefone na blacklist da conta (pediu para não receber) |
+      | `MEDIA_REJECTED` | Evolution | Não | PDF do boleto recusado ou link do PDF não permitido |
+      | `TENANT_BLOCKED` | Evolution | Não | Envio bloqueado pelo plano da conta (suspensa ou módulo fora do plano) |
+      | `TENANT_CHECK_FAILED` | Evolution | Sim | Não foi possível verificar o plano ou a blacklist da conta |
+      | `PDF_NOT_SENT` | Evolution | — | Com `status: "sent"`: o texto foi enviado, mas o PDF do boleto não. Não é repetido (repetir duplicaria o texto) |
+      | `NO_MESSAGE_ID` | Ambos | — | Com `status: "sent"`: o provedor aceitou o envio, mas não devolveu o id da mensagem |
+
+      ## Mensagem com PDF (Evolution)
+
+      Com `enviar_pdf: true`, uma mensagem de até 1.024 caracteres vai como legenda do PDF (uma só mensagem).
+      Mensagens maiores saem em duas partes: primeiro o texto, depois o PDF sem legenda. Se só o PDF falhar,
+      o envio fica `sent` com `PDF_NOT_SENT`.
+
+  - name: Regras de envio (SGP)
+    x-displayName: Regras de envio (SGP)
+    description: |
+      As regras de envio (gateways) definem por onde e como cada aviso do SGP é enviado. São gerenciadas na
+      tela **Avisos do SGP pelo WhatsApp** e por estes endpoints.
+
+      > **Requer sessão no app: não funciona pelo Experimentar.** Estes endpoints exigem sessão de
+      > administrador (owner/admin) logado no KemOS. A chave `fc_sgp_` (ou qualquer API Key) é recusada com
+      > `403 API_KEY_NOT_ALLOWED`. Estão documentados para referência da tela do painel.
+
+      Limite de 50 regras por conta. Cada regra retorna a `url` pronta para colar no SGP; `POST` e `PATCH`
+      incluem também `data.sgp_config` (configuração pronta do gateway) e `warnings` (lista de avisos, pode ser vazia).
+
+      ## Campos por canal
+
+      - **zernio** (padrão): `zernio_account_id`, `template_name`, `template_language` (padrão `pt_BR`),
+        `params` e `header_document` (obrigatório e explícito na criação). Ao salvar, o modelo é conferido na
+        Zernio. Bloqueiam: modelo não aprovado e modelo com documento no topo sem `"boleto_pdf"`. Só geram
+        `warnings`: número de variáveis diferente de `params` e `"boleto_pdf"` num modelo sem documento.
+      - **evolution**: `evolution_instance_id` (instância Evolution API não oficial da conta, cadastrada no
+        Disparador; precisa estar conectada para uma regra ativa), `mensagem_modo` (`texto_sgp` ou
+        `personalizada`), `mensagem_texto` (se personalizada) e `enviar_pdf`.
+
+      Campos do outro canal vêm `null` na resposta.
+
+x-tagGroups:
+  - name: Provisioning API
+    tags:
+      - Sub-tenants
+  - name: SGP → WhatsApp
+    tags:
+      - Avisos do SGP
+      - Regras de envio (SGP)
+
+paths:
+  /api/v1/provisioning/sub-tenants:
+    post:
+      operationId: criarSubTenant
+      tags: [Sub-tenants]
+      summary: Criar sub-tenant
+      description: |
+        Cria um novo cliente (tenant filho do seu) com um usuário dono e ativa os módulos do plano.
+        O e-mail precisa ser novo no KemOS: se já existir, a resposta é `409 EMAIL_ALREADY_EXISTS`.
+
+        - Sem `password`, uma senha temporária é gerada e devolvida em `data.credentials`.
+        - Com `send_welcome` (padrão `true`), o cliente recebe as boas-vindas com o link para definir a senha.
+        - `plan` aceita o UUID de um plano do revendedor (recomendado) ou o id de um plano global.
+          Veja **Planos do Revendedor** na introdução.
+      security:
+        - apiKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CriarSubTenant'
+            examples:
+              planoRevendedor:
+                summary: Com plano do revendedor (recomendado)
+                value:
+                  name: Maria Silva
+                  email: maria@exemplo.com.br
+                  cpf: "12345678900"
+                  phone: "11999999999"
+                  plan: 00000000-0000-0000-0000-000000000003
+                  send_welcome: true
+              planoGlobal:
+                summary: Com plano global (legado)
+                value:
+                  name: Maria Silva
+                  email: maria@exemplo.com.br
+                  cpf: "12345678900"
+                  phone: "11999999999"
+                  plan: hub-ia-solo
+                  send_welcome: true
+      responses:
+        '201':
+          description: Sub-tenant criado e módulos ativados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubTenantCriadoResposta'
+              examples:
+                criado:
+                  summary: Criado com plano do revendedor
+                  value:
+                    ok: true
+                    status: created
+                    data:
+                      id: 00000000-0000-0000-0000-000000000010
+                      email: maria@exemplo.com.br
+                      name: Maria Silva
+                      plan: 00000000-0000-0000-0000-000000000003
+                      portal_url: https://app.kemsolucoes.com.br
+                      parent_tenant_id: 11111111-1111-1111-1111-111111111111
+                      group: Internet 500MB + Hub IA
+                      modules: [hub-ia, hub-ia-busca, hub-ia-agentes]
+                      credentials:
+                        email: maria@exemplo.com.br
+                        temporary_password: HubIAxxxxxxxxxxxxxxxx
+                      created_at: "2027-01-05T12:00:00Z"
+        '400':
+          $ref: '#/components/responses/JsonInvalido'
+        '401':
+          $ref: '#/components/responses/ChaveProvisionamentoInvalida'
+        '403':
+          $ref: '#/components/responses/RevendaExigida'
+        '409':
+          description: E-mail já cadastrado no KemOS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: EMAIL_ALREADY_EXISTS
+                  message: Este e-mail já está cadastrado.
+        '422':
+          description: |
+            Dados inválidos. Códigos: `MISSING_NAME`, `MISSING_EMAIL`, `MISSING_CPF`, `INVALID_PHONE`
+            (phone não é texto), `INVALID_PLAN` (plan não é texto), `WEAK_PASSWORD` (menos de 11 ou mais de 72
+            caracteres), `PLAN_NOT_ALLOWED` (plano global inexistente, inativo ou de revenda),
+            `RESELLER_PLAN_NOT_FOUND` (UUID de plano que não é seu ou está inativo).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              examples:
+                faltaCpf:
+                  summary: Campo obrigatório ausente
+                  value:
+                    ok: false
+                    error:
+                      code: MISSING_CPF
+                      message: O campo cpf é obrigatório.
+                      field: cpf
+                senhaFraca:
+                  summary: Senha fraca
+                  value:
+                    ok: false
+                    error:
+                      code: WEAK_PASSWORD
+                      message: password deve ter no mínimo 11 caracteres.
+                      field: password
+                planoRevendedor:
+                  summary: Plano do revendedor não encontrado
+                  value:
+                    ok: false
+                    error:
+                      code: RESELLER_PLAN_NOT_FOUND
+                      message: Plano de revenda não encontrado ou inativo.
+                planoGlobal:
+                  summary: Plano global não permitido
+                  value:
+                    ok: false
+                    error:
+                      code: PLAN_NOT_ALLOWED
+                      message: Plano não permitido para provisionamento.
+        '500':
+          description: |
+            Falha ao criar o sub-tenant. `error.code` pode ser `PROVISIONING_FAILED`, `GROUP_RESOLVE_FAILED`,
+            `TENANT_INSERT_FAILED`, `AUTH_USER_CREATE_FAILED` ou `PROVISIONING_INCOMPLETE`. Neste último o
+            cliente foi criado, mas a ativação dos módulos ou da assinatura falhou: a resposta traz `data.id`
+            do sub-tenant. Não reenvie o POST (o e-mail já existe); contate o suporte.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              examples:
+                falha:
+                  summary: Falha ao criar
+                  value:
+                    ok: false
+                    error:
+                      code: PROVISIONING_FAILED
+                      message: Erro ao criar sub-tenant.
+                incompleto:
+                  summary: Criado sem módulos/assinatura completos
+                  value:
+                    ok: false
+                    error:
+                      code: PROVISIONING_INCOMPLETE
+                      message: O cliente foi criado, mas a ativação dos módulos ou da assinatura falhou. Tente reativar ou contate o suporte.
+                    data:
+                      id: 00000000-0000-0000-0000-000000000010
+        '503':
+          $ref: '#/components/responses/RevendaIndisponivel'
+
+    get:
+      operationId: listarSubTenants
+      tags: [Sub-tenants]
+      summary: Listar sub-tenants
+      description: |
+        Lista paginada dos sub-tenants vinculados ao seu tenant (mais novos primeiro), com filtro por status
+        e busca por nome ou e-mail.
+      security:
+        - apiKeyHeader: []
+      parameters:
+        - name: page
+          in: query
+          description: Número da página (inteiro ≥ 1).
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: limit
+          in: query
+          description: Itens por página (1 a 100; valores acima de 100 viram 100).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 20
+        - name: status
+          in: query
+          description: |
+            `active` = tem assinatura ativa; `inactive` = não tem nenhuma assinatura ativa
+            (nos itens, o `status` mostra então o da assinatura mais recente, ex.: `cancelled`).
+          schema:
+            type: string
+            enum: [active, inactive]
+        - name: search
+          in: query
+          description: Busca por trecho do nome do cliente ou do e-mail de um usuário dele (até 100 caracteres).
+          schema:
+            type: string
+            maxLength: 100
+          example: maria
+      responses:
+        '200':
+          description: Página de sub-tenants.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaSubTenantsResposta'
+              example:
+                ok: true
+                data:
+                  - id: 00000000-0000-0000-0000-000000000010
+                    name: Maria Silva
+                    email: maria@exemplo.com.br
+                    plan: hub-ia-revendedor
+                    status: active
+                    created_at: "2027-01-05T12:00:00Z"
+                meta:
+                  total: 47
+                  page: 1
+                  limit: 20
+                  pages: 3
+        '401':
+          $ref: '#/components/responses/ChaveProvisionamentoInvalida'
+        '403':
+          $ref: '#/components/responses/RevendaExigida'
+        '422':
+          description: Parâmetros inválidos (`INVALID_PAGINATION` ou `INVALID_STATUS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              examples:
+                paginacao:
+                  summary: Paginação inválida
+                  value:
+                    ok: false
+                    error:
+                      code: INVALID_PAGINATION
+                      message: page e limit devem ser inteiros positivos.
+                status:
+                  summary: Status inválido
+                  value:
+                    ok: false
+                    error:
+                      code: INVALID_STATUS
+                      message: status deve ser active ou inactive.
+        '500':
+          $ref: '#/components/responses/ErroBanco'
+        '503':
+          $ref: '#/components/responses/RevendaIndisponivel'
+
+  /api/v1/provisioning/sub-tenants/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SubTenantId'
+    get:
+      operationId: buscarSubTenant
+      tags: [Sub-tenants]
+      summary: Buscar sub-tenant
+      description: Retorna os dados de um sub-tenant seu, com plano, status e módulos ativos.
+      security:
+        - apiKeyHeader: []
+      responses:
+        '200':
+          description: Sub-tenant encontrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/SubTenantDetalhe'
+              example:
+                ok: true
+                data:
+                  id: 00000000-0000-0000-0000-000000000010
+                  name: Maria Silva
+                  email: maria@exemplo.com.br
+                  plan: hub-ia-revendedor
+                  portal_url: https://app.kemsolucoes.com.br
+                  parent_tenant_id: 11111111-1111-1111-1111-111111111111
+                  status: active
+                  modules: [hub-ia, hub-ia-busca, hub-ia-agentes]
+                  activated_at: "2027-01-05T12:00:00Z"
+                  created_at: "2027-01-05T12:00:00Z"
+        '401':
+          $ref: '#/components/responses/ChaveProvisionamentoInvalida'
+        '403':
+          $ref: '#/components/responses/RevendaExigida'
+        '404':
+          $ref: '#/components/responses/SubTenantNaoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErroBanco'
+        '503':
+          $ref: '#/components/responses/RevendaIndisponivel'
+
+    patch:
+      operationId: atualizarSubTenant
+      tags: [Sub-tenants]
+      summary: Atualizar sub-tenant
+      description: |
+        Atualiza o nome e/ou o telefone do sub-tenant. Apenas os campos enviados são modificados; campos
+        omitidos, nulos ou vazios permanecem inalterados. Outros campos do corpo são ignorados.
+        O nome é aplicado ao tenant e ao usuário dono; o telefone, ao usuário dono.
+      security:
+        - apiKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarSubTenant'
+            example:
+              name: Maria Silva Souza
+              phone: "11988888888"
+      responses:
+        '200':
+          description: Atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResposta'
+              example:
+                ok: true
+                status: updated
+        '400':
+          $ref: '#/components/responses/JsonInvalido'
+        '401':
+          $ref: '#/components/responses/ChaveProvisionamentoInvalida'
+        '403':
+          $ref: '#/components/responses/RevendaExigida'
+        '404':
+          $ref: '#/components/responses/SubTenantNaoEncontrado'
+        '409':
+          description: Não foi possível identificar o usuário dono do sub-tenant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: OWNER_NOT_FOUND
+                  message: Não foi possível identificar o usuário dono do sub-tenant.
+        '422':
+          description: Campo inválido (`INVALID_FIELD`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: INVALID_FIELD
+                  message: phone deve ser um texto com 10 a 13 dígitos.
+                  field: phone
+        '503':
+          $ref: '#/components/responses/FalhaGravacao'
+
+    delete:
+      operationId: desativarSubTenant
+      tags: [Sub-tenants]
+      summary: Desativar sub-tenant
+      description: |
+        Desativa o acesso do sub-tenant: cancela a assinatura e desliga os módulos. O usuário e os dados são
+        preservados; nada é excluído permanentemente. Para reativar, use o painel do KemOS.
+      security:
+        - apiKeyHeader: []
+      responses:
+        '200':
+          description: Desativado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResposta'
+              example:
+                ok: true
+                status: deactivated
+        '401':
+          $ref: '#/components/responses/ChaveProvisionamentoInvalida'
+        '403':
+          $ref: '#/components/responses/RevendaExigida'
+        '404':
+          $ref: '#/components/responses/SubTenantNaoEncontrado'
+        '503':
+          $ref: '#/components/responses/FalhaGravacao'
+
+  /api/v1/whatsapp/sgp/{gateway_id}:
+    post:
+      operationId: receberAvisoSgp
+      tags: [Avisos do SGP]
+      summary: Receber aviso do SGP
+      description: |
+        Endpoint chamado pelo SGP a cada aviso de cobrança. Valida a chave, lê a regra de envio, extrai os
+        campos do texto, deduplica e enfileira o envio. Responde em poucos segundos, sem esperar a entrega no
+        WhatsApp (veja **Envio assíncrono** e **Deduplicação** na descrição de Avisos do SGP).
+
+        **Autenticação:** chave `fc_sgp_` da mesma conta dona da regra, em `X-API-Key` ou
+        `Authorization: Bearer` (usado só quando `X-API-Key` não é enviado).
+
+        **Validações por canal**
+
+        - **Zernio:** todos os campos usados nas variáveis do modelo precisam estar no texto; com
+          `header_document: "boleto_pdf"`, o PDF do boleto também. O modelo aprovado é conferido na Zernio:
+          modelo não aprovado ou com documento no topo sem o PDF do boleto é recusado (`409`), para nunca
+          enviar o PDF de exemplo do modelo.
+        - **Evolution:** no modo `personalizada`, os campos usados como `{placeholder}` precisam estar no texto.
+          Com `enviar_pdf: true`, o link do PDF precisa ser https, no mesmo endereço do link da cobrança e com
+          caminho `/boleto/<id>.pdf`. A mensagem final tem no máximo 4.096 caracteres.
+
+        Limite: 120 requisições por minuto por chave. Corpo: no máximo 32 KB.
+      security:
+        - apiKeyHeader: []
+        - bearer: []
+      parameters:
+        - name: gateway_id
+          in: path
+          required: true
+          description: Id da regra de envio. A regra precisa estar ativa e pertencer à conta da chave.
+          schema:
+            type: string
+            format: uuid
+          example: 00000000-0000-0000-0000-000000000000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvisoSgp'
+            examples:
+              avisoPadrao:
+                summary: Aviso de cobrança (exemplo fictício)
+                value:
+                  text: "Ola tudo bem *MARIA* *SILVA*, segue seu boleto com vencimento em *10/01/2027* no valor de *99.90*.\r\n\r\n*Boleto com PIX*: https://sgp.exemplo.com.br/public/cobranca/12345-EXEMPLO/\r\n\r\nO Sr(a) pode fazer o pagamento pelo link acima."
+                  number: "11999999999"
+                  delay: 20
+                  timeout: 60
+      responses:
+        '200':
+          description: |
+            Aviso aceito. `status` é `queued` (enfileirado; `data` traz `send_id`, `phone` normalizado e
+            `template` no canal Zernio ou `canal: "evolution"`) ou `duplicate` (mesmo telefone + mesma cobrança
+            nas últimas 24 h; nada é enviado e `data.send_id` é o do envio original).
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvisoSgpResposta'
+              examples:
+                queuedZernio:
+                  summary: Enfileirado (Zernio)
+                  value:
+                    ok: true
+                    status: queued
+                    data:
+                      send_id: 00000000-0000-0000-0000-000000000001
+                      phone: "5511999999999"
+                      template: aviso_boleto_exemplo
+                queuedEvolution:
+                  summary: Enfileirado (Evolution)
+                  value:
+                    ok: true
+                    status: queued
+                    data:
+                      send_id: 00000000-0000-0000-0000-000000000001
+                      phone: "5511999999999"
+                      canal: evolution
+                duplicate:
+                  summary: Duplicado (24 h)
+                  value:
+                    ok: true
+                    status: duplicate
+                    data:
+                      send_id: 00000000-0000-0000-0000-000000000001
+        '400':
+          description: Corpo ilegível (`INVALID_BODY`) ou não é JSON (`INVALID_JSON`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              examples:
+                json:
+                  summary: JSON inválido
+                  value:
+                    ok: false
+                    error:
+                      code: INVALID_JSON
+                      message: 'Corpo deve ser JSON ({ "text": "...", "number": "..." }).'
+                corpo:
+                  summary: Corpo ilegível
+                  value:
+                    ok: false
+                    error:
+                      code: INVALID_BODY
+                      message: Não foi possível ler o corpo da requisição.
+        '401':
+          $ref: '#/components/responses/ChaveSgpInvalida'
+        '402':
+          $ref: '#/components/responses/ContaSuspensa'
+        '403':
+          $ref: '#/components/responses/ModuloForaDoPlano'
+        '404':
+          description: '`gateway_id` inválido, inexistente, inativo ou de outra conta.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: GATEWAY_NOT_FOUND
+                  message: Regra de envio SGP não encontrada ou inativa.
+        '409':
+          description: |
+            Regra ou integração não permite enviar:
+
+            | Código | Quando |
+            |---|---|
+            | `GATEWAY_MISCONFIGURED` | Regra sem variáveis válidas (Zernio) ou sem instância/mensagem (Evolution) |
+            | `WHATSAPP_NOT_CONNECTED` | Zernio: integração não configurada na conta |
+            | `TEMPLATE_NOT_APPROVED` | Zernio: o modelo da regra não está aprovado para o idioma |
+            | `HEADER_DOCUMENT_REQUIRED` | Zernio: o modelo tem documento no topo e a regra não envia o PDF do boleto |
+            | `INSTANCE_NOT_FOUND` | Evolution: a instância da regra não existe mais |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              examples:
+                naoAprovado:
+                  summary: Modelo não aprovado
+                  value:
+                    ok: false
+                    error:
+                      code: TEMPLATE_NOT_APPROVED
+                      message: O modelo da regra não está aprovado na Zernio para este idioma.
+                malConfigurada:
+                  summary: Regra mal configurada
+                  value:
+                    ok: false
+                    error:
+                      code: GATEWAY_MISCONFIGURED
+                      message: A regra de envio está sem variáveis válidas. Revise no KemOS.
+                semInstancia:
+                  summary: Instância removida (Evolution)
+                  value:
+                    ok: false
+                    error:
+                      code: INSTANCE_NOT_FOUND
+                      message: A instância do WhatsApp da regra não existe mais. Revise a regra no KemOS.
+        '413':
+          description: Corpo maior que 32 KB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: PAYLOAD_TOO_LARGE
+                  message: Corpo grande demais.
+        '422':
+          description: |
+            Texto ou telefone fora do esperado:
+
+            | Código | Quando |
+            |---|---|
+            | `SGP_TEXT_UNPARSEABLE` | `text` ausente/vazio ou sem um campo exigido (link da cobrança, nome, vencimento, valor…). `field: "text"` |
+            | `INVALID_PHONE` | Telefone fora do formato aceito. `field: "number"` |
+            | `BOLETO_PDF_INVALID` | Evolution: link do PDF fora do https ou de outro endereço que não o do link da cobrança |
+            | `MESSAGE_TOO_LONG` | Evolution: mensagem final com mais de 4.096 caracteres |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              examples:
+                semLink:
+                  summary: Link da cobrança ausente
+                  value:
+                    ok: false
+                    error:
+                      code: SGP_TEXT_UNPARSEABLE
+                      message: Link da cobrança não encontrado no texto
+                      field: text
+                telefone:
+                  summary: Telefone inválido
+                  value:
+                    ok: false
+                    error:
+                      code: INVALID_PHONE
+                      message: 'Telefone inválido: use só dígitos com DDI 55 e DDD (ex.: 5511999999999)'
+                      field: number
+        '429':
+          description: Mais de 120 requisições por minuto com a mesma chave.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: RATE_LIMITED
+                  message: Muitas requisições com esta chave. Tente novamente em instantes.
+        '503':
+          description: |
+            Falha temporária. `UNAVAILABLE` (leitura da regra, fila, verificação) ou `CHECK_FAILED` (plano da
+            conta). Pode reenviar: a deduplicação evita envio duplo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              examples:
+                indisponivel:
+                  summary: Falha temporária
+                  value:
+                    ok: false
+                    error:
+                      code: UNAVAILABLE
+                      message: Não foi possível registrar o envio agora. Tente novamente.
+                plano:
+                  summary: Plano não verificado
+                  value:
+                    ok: false
+                    error:
+                      code: CHECK_FAILED
+                      message: Não foi possível verificar o plano agora. Tente novamente.
+
+  /api/v1/whatsapp/sends/{send_id}:
+    get:
+      operationId: consultarEnvio
+      tags: [Avisos do SGP]
+      summary: Consultar envio
+      description: |
+        Retorna o status de um envio pelo `send_id` devolvido no `POST /whatsapp/sgp/{gateway_id}`. Aceita a
+        chave `fc_sgp_` (`X-API-Key` ou `Authorization: Bearer`) ou a sessão de um administrador logado no app.
+        Só retorna envios da própria conta; o telefone vem sempre mascarado.
+      security:
+        - apiKeyHeader: []
+        - bearer: []
+      parameters:
+        - name: send_id
+          in: path
+          required: true
+          description: Id do envio retornado no POST do aviso.
+          schema:
+            type: string
+            format: uuid
+          example: 00000000-0000-0000-0000-000000000001
+      responses:
+        '200':
+          description: Envio encontrado.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/Envio'
+              example:
+                ok: true
+                data:
+                  send_id: 00000000-0000-0000-0000-000000000001
+                  status: sent
+                  phone: 55119****9999
+                  canal: evolution
+                  template: null
+                  zernio_message_id: null
+                  evolution_message_id: EXEMPLO0000000000
+                  error: null
+                  error_code: null
+                  duplicate_of: null
+                  attempts: 1
+                  next_attempt_at: null
+                  evocrm_status: null
+                  created_at: "2027-01-05T12:00:00Z"
+                  sent_at: "2027-01-05T12:00:04Z"
+        '401':
+          description: |
+            `INVALID_API_KEY` (chave ausente, inválida ou de outro escopo) ou, sem chave, `UNAUTHORIZED`
+            (sem sessão no app).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: INVALID_API_KEY
+                  message: API Key inválida ou ausente.
+        '402':
+          $ref: '#/components/responses/ContaSuspensa'
+        '403':
+          $ref: '#/components/responses/ModuloForaDoPlano'
+        '404':
+          description: Envio inexistente ou de outra conta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: SEND_NOT_FOUND
+                  message: Envio não encontrado.
+        '503':
+          description: Falha temporária (`UNAVAILABLE`, `CHECK_FAILED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: UNAVAILABLE
+                  message: Não foi possível consultar o envio agora.
+
+  /api/v1/whatsapp/sends:
+    get:
+      operationId: listarEnvios
+      tags: [Avisos do SGP]
+      summary: Listar envios (requer sessão no app)
+      description: |
+        > **Requer sessão no app: não funciona pelo Experimentar.** Exige sessão de administrador
+        > (owner/admin) logado no KemOS. Com API Key a resposta é `403 API_KEY_NOT_ALLOWED`.
+
+        Lista os envios mais recentes da conta (mais novos primeiro), com telefone mascarado. Usado pela tela
+        de monitoramento do painel. Não há paginação: retorna os `limit` mais recentes.
+        Cada item tem os mesmos campos de **Consultar envio**, exceto `duplicate_of` e `next_attempt_at`, mais
+        `gateway_id`, `cobranca_id` e `evocrm_error`.
+      security: []
+      x-kemos-autenticacao: sessao-app
+      parameters:
+        - name: limit
+          in: query
+          description: Quantidade de envios (1 a 200). Valor inválido vira 50.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: gateway_id
+          in: query
+          description: Filtra pela regra de envio. UUID inválido → `422 VALIDATION_ERROR`.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Envios recentes.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EnvioItem'
+              example:
+                ok: true
+                data:
+                  - send_id: 00000000-0000-0000-0000-000000000001
+                    gateway_id: 00000000-0000-0000-0000-000000000000
+                    status: failed
+                    phone: 55119****9999
+                    cobranca_id: 12345-EXEMPLO
+                    canal: zernio
+                    template: aviso_boleto_exemplo
+                    zernio_message_id: null
+                    evolution_message_id: null
+                    error_code: TEMPLATE_PARAMS_REJECTED
+                    error: Variáveis do modelo recusadas
+                    attempts: 1
+                    evocrm_status: null
+                    evocrm_error: null
+                    created_at: "2027-01-05T12:00:00Z"
+                    sent_at: null
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '402':
+          $ref: '#/components/responses/ContaSuspensa'
+        '403':
+          $ref: '#/components/responses/ApenasSessao'
+        '422':
+          description: '`gateway_id` inválido.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                ok: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: gateway_id inválido
+                  field: gateway_id
+        '503':
+          $ref: '#/components/responses/IndisponivelSessao'
+
+  /api/v1/whatsapp/sgp-gateways:
+    get:
+      operationId: listarRegrasSgp
+      tags: [Regras de envio (SGP)]
+      summary: Listar regras (requer sessão no app)
+      description: |
+        > **Requer sessão no app: não funciona pelo Experimentar.**
+
+        Lista as regras de envio da conta (mais antigas primeiro), cada uma com a `url` pronta para o SGP.
+      security: []
+      x-kemos-autenticacao: sessao-app
+      responses:
+        '200':
+          description: Regras da conta.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RegraSgp'
+              example:
+                ok: true
+                data:
+                  - id: 00000000-0000-0000-0000-000000000000
+                    name: Boletos — Zernio
+                    canal: zernio
+                    zernio_account_id: conta-exemplo
+                    template_name: aviso_boleto_exemplo
+                    template_language: pt_BR
+                    params: [nome, vencimento, valor, link_cobranca]
+                    header_document: boleto_pdf
+                    evolution_instance_id: null
+                    mensagem_modo: null
+                    mensagem_texto: null
+                    enviar_pdf: false
+                    register_in_evocrm: false
+                    active: true
+                    created_at: "2027-01-05T12:00:00Z"
+                    updated_at: "2027-01-05T12:00:00Z"
+                    url: https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '402':
+          $ref: '#/components/responses/ContaSuspensa'
+        '403':
+          $ref: '#/components/responses/ApenasSessao'
+        '503':
+          $ref: '#/components/responses/IndisponivelSessao'
+
+    post:
+      operationId: criarRegraSgp
+      tags: [Regras de envio (SGP)]
+      summary: Criar regra (requer sessão no app)
+      description: |
+        > **Requer sessão no app: não funciona pelo Experimentar.**
+
+        Cria uma regra de envio. O `canal` (padrão `zernio`) decide os campos obrigatórios:
+
+        - `zernio`: `name`, `zernio_account_id`, `template_name`, `params` e `header_document`
+          (`"boleto_pdf"` ou `null`, explícito). Se a Zernio não puder ser consultada ao salvar, salvar com
+          `header_document: null` exige `header_document_confirmed_none: true`.
+        - `evolution`: `name`, `evolution_instance_id` e `mensagem_modo` (`personalizada` exige `mensagem_texto`).
+      security: []
+      x-kemos-autenticacao: sessao-app
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegraSgpEntrada'
+            examples:
+              zernio:
+                summary: Canal zernio
+                value:
+                  name: Boletos — Zernio
+                  canal: zernio
+                  zernio_account_id: conta-exemplo
+                  template_name: aviso_boleto_exemplo
+                  template_language: pt_BR
+                  params: [nome, vencimento, valor, link_cobranca]
+                  header_document: boleto_pdf
+                  active: true
+              evolution:
+                summary: Canal evolution
+                value:
+                  name: Boletos — Evolution
+                  canal: evolution
+                  evolution_instance_id: 00000000-0000-0000-0000-000000000002
+                  mensagem_modo: personalizada
+                  mensagem_texto: "Olá, {nome}! Seu boleto com vencimento em {vencimento} no valor de R$ {valor} está disponível.\n\nPague pelo link: {link_cobranca}"
+                  enviar_pdf: true
+                  active: true
+      responses:
+        '201':
+          description: Regra criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegraSgpSalvaResposta'
+              example:
+                ok: true
+                data:
+                  id: 00000000-0000-0000-0000-000000000000
+                  name: Boletos — Evolution
+                  canal: evolution
+                  zernio_account_id: null
+                  template_name: null
+                  template_language: pt_BR
+                  params: []
+                  header_document: null
+                  evolution_instance_id: 00000000-0000-0000-0000-000000000002
+                  mensagem_modo: personalizada
+                  mensagem_texto: "Olá, {nome}! ..."
+                  enviar_pdf: true
+                  register_in_evocrm: false
+                  active: true
+                  created_at: "2027-01-05T12:00:00Z"
+                  updated_at: "2027-01-05T12:00:00Z"
+                  url: https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000
+                  sgp_config:
+                    url: https://app.kemsolucoes.com.br/api/v1/whatsapp/sgp/00000000-0000-0000-0000-000000000000
+                    do_post: 1
+                    request_json: 1
+                    timeout: 60
+                    headers:
+                      Content-Type: application/json
+                      X-API-Key: CHAVE_DE_API_DO_KEMOS
+                    set_to: number
+                    set_msg: text
+                    delay: 20
+                warnings: []
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '402':
+          $ref: '#/components/responses/ContaSuspensa'
+        '403':
+          $ref: '#/components/responses/ApenasSessao'
+        '409':
+          $ref: '#/components/responses/RegraConflito'
+        '422':
+          $ref: '#/components/responses/RegraInvalida'
+        '500':
+          $ref: '#/components/responses/RegraErroInterno'
+        '503':
+          $ref: '#/components/responses/IndisponivelSessao'
+
+  /api/v1/whatsapp/sgp-gateways/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id da regra de envio.
+        schema:
+          type: string
+          format: uuid
+        example: 00000000-0000-0000-0000-000000000000
+    patch:
+      operationId: alterarRegraSgp
+      tags: [Regras de envio (SGP)]
+      summary: Alterar regra (requer sessão no app)
+      description: |
+        > **Requer sessão no app: não funciona pelo Experimentar.**
+
+        Altera só os campos enviados (inclusive o canal). A regra final é conferida por canal: trocar para
+        `zernio` exige conta e modelo; `evolution` confere a instância. Responde no mesmo formato do POST.
+        Corpo sem nenhum campo: `422 VALIDATION_ERROR` ("Nada para alterar").
+      security: []
+      x-kemos-autenticacao: sessao-app
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegraSgpEntrada'
+            example:
+              active: false
+      responses:
+        '200':
+          description: Regra alterada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegraSgpSalvaResposta'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '402':
+          $ref: '#/components/responses/ContaSuspensa'
+        '403':
+          $ref: '#/components/responses/ApenasSessao'
+        '404':
+          $ref: '#/components/responses/RegraNaoEncontrada'
+        '409':
+          $ref: '#/components/responses/RegraConflito'
+        '422':
+          $ref: '#/components/responses/RegraInvalida'
+        '500':
+          $ref: '#/components/responses/RegraErroInterno'
+        '503':
+          $ref: '#/components/responses/IndisponivelSessao'
+
+    delete:
+      operationId: excluirRegraSgp
+      tags: [Regras de envio (SGP)]
+      summary: Excluir regra (requer sessão no app)
+      description: |
+        > **Requer sessão no app: não funciona pelo Experimentar.**
+
+        Exclui a regra. O histórico de envios é mantido (com `gateway_id` nulo).
+      security: []
+      x-kemos-autenticacao: sessao-app
+      responses:
+        '200':
+          description: Regra excluída.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    required: [id]
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+              example:
+                ok: true
+                data:
+                  id: 00000000-0000-0000-0000-000000000000
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '402':
+          $ref: '#/components/responses/ContaSuspensa'
+        '403':
+          $ref: '#/components/responses/ApenasSessao'
+        '404':
+          $ref: '#/components/responses/RegraNaoEncontrada'
+        '500':
+          $ref: '#/components/responses/RegraErroInterno'
+
+components:
+  securitySchemes:
+    apiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: |
+        API Key no header `X-API-Key`. Use `fc_live_...` (provisionamento) nos endpoints de Sub-tenants e
+        `fc_sgp_...` (SGP) nos endpoints de Avisos do SGP. Cada endpoint aceita só o seu escopo.
+    bearer:
+      type: http
+      scheme: bearer
+      description: |
+        Alternativa aceita **apenas** nos endpoints SGP → WhatsApp que usam chave
+        (`POST /whatsapp/sgp/{gateway_id}` e `GET /whatsapp/sends/{send_id}`):
+        `Authorization: Bearer fc_sgp_...`. Usado só quando `X-API-Key` não é enviado.
+
+  parameters:
+    SubTenantId:
+      name: id
+      in: path
+      required: true
+      description: UUID do sub-tenant (retornado no POST). Valor que não é UUID responde `404`.
+      schema:
+        type: string
+        format: uuid
+      example: 00000000-0000-0000-0000-000000000010
+  headers:
+    NoStore:
+      description: Respostas do SGP → WhatsApp não são armazenadas em cache.
+      schema:
+        type: string
+        example: no-store
+
+  schemas:
+    Erro:
+      type: object
+      description: Envelope de erro de toda a API.
+      required: [ok, error]
+      properties:
+        ok:
+          type: boolean
+          const: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Código estável do erro, para tratamento no seu sistema.
+              examples: [INVALID_API_KEY]
+            message:
+              type: string
+              description: Mensagem em português, para exibir ou registrar.
+            field:
+              type: string
+              description: Campo que causou o erro, quando houver.
+        data:
+          type: object
+          description: Presente só em `PROVISIONING_INCOMPLETE` (traz o `id` do sub-tenant criado).
+          properties:
+            id:
+              type: string
+              format: uuid
+
+    StatusResposta:
+      type: object
+      required: [ok, status]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        status:
+          type: string
+          enum: [updated, deactivated]
+
+    CriarSubTenant:
+      type: object
+      required: [name, email, cpf]
+      properties:
+        name:
+          type: string
+          description: Nome completo do cliente.
+          examples: [Maria Silva]
+        email:
+          type: string
+          format: email
+          description: E-mail de acesso ao KemOS (gravado em minúsculas). Precisa ser novo no KemOS.
+          examples: [maria@exemplo.com.br]
+        cpf:
+          type: string
+          description: CPF do cliente. Caracteres que não são dígitos são removidos.
+          examples: ["12345678900"]
+        phone:
+          type: string
+          description: Telefone com DDD. Caracteres que não são dígitos são removidos.
+          examples: ["11999999999"]
+        plan:
+          type: string
+          description: |
+            UUID de um plano do revendedor (criado em `/planos`) ou id de plano global. Padrão: `hub-ia-solo`.
+          default: hub-ia-solo
+          examples: [00000000-0000-0000-0000-000000000003, hub-ia-solo]
+        password:
+          type: string
+          minLength: 11
+          maxLength: 72
+          description: Senha inicial. Se omitida, uma senha temporária é gerada e devolvida em `credentials`.
+        send_welcome:
+          type: boolean
+          default: true
+          description: Envia as boas-vindas com o link para definir a senha.
+        metadata:
+          type: object
+          additionalProperties: true
+          description: |
+            Campos livres para referência interna (id no SGP, contrato etc.). Aceito, mas atualmente não é
+            armazenado nem devolvido pela API: guarde a correspondência no seu sistema.
+
+    AtualizarSubTenant:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Nome completo atualizado.
+        phone:
+          type: string
+          description: Telefone com 10 a 13 dígitos (caracteres que não são dígitos são removidos).
+
+    SubTenantCriadoResposta:
+      type: object
+      required: [ok, status, data]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        status:
+          type: string
+          const: created
+        data:
+          type: object
+          required: [id, email, name, plan, portal_url, parent_tenant_id, modules, created_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+            name:
+              type: string
+            plan:
+              type: string
+              description: O valor de `plan` usado na criação (UUID do plano do revendedor ou id do plano global).
+            portal_url:
+              type: string
+              format: uri
+            parent_tenant_id:
+              type: string
+              format: uuid
+              description: O seu tenant (revendedor).
+            group:
+              type: string
+              description: Grupo de usuários criado ou reutilizado para este conjunto de módulos.
+            modules:
+              type: array
+              items:
+                type: string
+              description: Módulos ativados para o sub-tenant.
+            credentials:
+              type: object
+              description: Presente só quando `password` não foi enviado.
+              properties:
+                email:
+                  type: string
+                temporary_password:
+                  type: string
+            created_at:
+              type: string
+              format: date-time
+
+    SubTenantResumo:
+      type: object
+      required: [id, name, email, plan, status, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: [string, 'null']
+        plan:
+          type: string
+          description: Plano de cobrança do sub-tenant (`hub-ia-revendedor` quando criado com plano do revendedor).
+        status:
+          type: string
+          description: '`active` se alguma assinatura está ativa; senão o status da mais recente (ex.: `cancelled`) ou `inactive`.'
+          examples: [active, cancelled, inactive]
+        created_at:
+          type: string
+          format: date-time
+
+    SubTenantDetalhe:
+      allOf:
+        - $ref: '#/components/schemas/SubTenantResumo'
+        - type: object
+          required: [portal_url, parent_tenant_id, modules]
+          properties:
+            portal_url:
+              type: string
+              format: uri
+            parent_tenant_id:
+              type: string
+              format: uuid
+            modules:
+              type: array
+              items:
+                type: string
+            activated_at:
+              type: [string, 'null']
+              format: date-time
+
+    ListaSubTenantsResposta:
+      type: object
+      required: [ok, data, meta]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubTenantResumo'
+        meta:
+          type: object
+          required: [total, page, limit, pages]
+          properties:
+            total:
+              type: integer
+            page:
+              type: integer
+            limit:
+              type: integer
+            pages:
+              type: integer
+
+    AvisoSgp:
+      type: object
+      required: [text, number]
+      properties:
+        text:
+          type: string
+          description: |
+            Texto do aviso gerado pelo SGP (veja **Texto esperado do SGP**). Precisa conter o link da cobrança e
+            os campos que a regra usa.
+        number:
+          type: string
+          description: Telefone do cliente com DDD (com ou sem DDI 55). Caracteres que não são dígitos são removidos.
+          examples: ["11999999999"]
+        delay:
+          type: number
+          description: Enviado pelo SGP; ignorado.
+        timeout:
+          type: number
+          description: Enviado pelo SGP; ignorado.
+
+    AvisoSgpResposta:
+      type: object
+      required: [ok, status, data]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        status:
+          type: string
+          enum: [queued, duplicate]
+        data:
+          type: object
+          required: [send_id]
+          properties:
+            send_id:
+              type: string
+              format: uuid
+            phone:
+              type: string
+              description: Telefone normalizado (com DDI). Só em `queued`.
+            template:
+              type: string
+              description: Nome do modelo (canal Zernio). Só em `queued`.
+            canal:
+              type: string
+              const: evolution
+              description: Presente no canal Evolution. Só em `queued`.
+
+    StatusEnvio:
+      type: string
+      enum: [queued, sent, failed, duplicate]
+
+    EnvioBase:
+      type: object
+      properties:
+        send_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/StatusEnvio'
+        phone:
+          type: string
+          description: 'Telefone mascarado: 5 primeiros e 4 últimos dígitos (ex.: 55119****9999).'
+        canal:
+          type: string
+          enum: [zernio, evolution]
+        template:
+          type: [string, 'null']
+          description: Nome do modelo (canal Zernio).
+        zernio_message_id:
+          type: [string, 'null']
+          description: Id da mensagem na Zernio, quando enviada.
+        evolution_message_id:
+          type: [string, 'null']
+          description: Id da mensagem na Evolution API, quando enviada.
+        error_code:
+          type: [string, 'null']
+          description: |
+            Código do último erro (também presente em `queued` aguardando nova tentativa e em `sent` com aviso,
+            como `PDF_NOT_SENT`). Veja a tabela de códigos de erro do envio.
+        error:
+          type: [string, 'null']
+          description: Descrição legível do erro.
+        attempts:
+          type: integer
+          description: Tentativas de envio feitas.
+        evocrm_status:
+          type: [string, 'null']
+          enum: [pending, done, failed, skipped, null]
+          description: Registro no Evo CRM da conta; `null` quando a regra não registra.
+        created_at:
+          type: string
+          format: date-time
+          description: Recebimento do aviso.
+        sent_at:
+          type: [string, 'null']
+          format: date-time
+          description: Envio da mensagem (`null` até enviar).
+
+    Envio:
+      allOf:
+        - $ref: '#/components/schemas/EnvioBase'
+        - type: object
+          properties:
+            duplicate_of:
+              type: [string, 'null']
+              format: uuid
+              description: Em registros `duplicate`, o envio original.
+            next_attempt_at:
+              type: [string, 'null']
+              format: date-time
+              description: Próxima tentativa agendada (só quando `status` é `queued`).
+
+    EnvioItem:
+      allOf:
+        - $ref: '#/components/schemas/EnvioBase'
+        - type: object
+          properties:
+            gateway_id:
+              type: [string, 'null']
+              format: uuid
+              description: Regra que recebeu o aviso (`null` se a regra foi excluída).
+            cobranca_id:
+              type: string
+              description: Id da cobrança extraído do link do SGP.
+            evocrm_error:
+              type: [string, 'null']
+              description: Motivo da falha no registro do Evo CRM.
+
+    CampoSgp:
+      type: string
+      enum: [nome, vencimento, valor, link_cobranca, boleto_pdf, telefone, id_cobranca]
+
+    RegraSgpEntrada:
+      type: object
+      description: |
+        Corpo de criação/alteração. Na criação, `name` é sempre obrigatório; os demais obrigatórios dependem do
+        `canal` (veja a descrição da operação). Na alteração, todos são opcionais.
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          description: Nome da regra.
+        canal:
+          type: string
+          enum: [zernio, evolution]
+          default: zernio
+        active:
+          type: boolean
+          default: true
+          description: Regra ativa. Regra inativa responde 404 ao SGP.
+        register_in_evocrm:
+          type: boolean
+          default: false
+          description: Registra o aviso enviado no Evo CRM da conta, se a integração estiver configurada.
+        zernio_account_id:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,100}$'
+          description: (zernio) Id da conta WhatsApp na Zernio.
+        template_name:
+          type: string
+          pattern: '^[a-z0-9_]{1,512}$'
+          description: (zernio) Nome do modelo aprovado (minúsculas, números e _).
+        template_language:
+          type: string
+          pattern: '^[a-z]{2,3}(_[A-Z]{2})?$'
+          default: pt_BR
+          description: (zernio) Idioma do modelo (ex.:pt_BR, en_US, es).
+        params:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/CampoSgp'
+          description: (zernio) Campos do SGP para as variáveis {{1}}, {{2}}… do modelo, na ordem.
+        header_document:
+          type: [string, 'null']
+          enum: [boleto_pdf, null]
+          description: (zernio) `"boleto_pdf"` se o modelo tem documento no topo, ou `null` se não tem. Obrigatório e explícito na criação.
+        header_document_confirmed_none:
+          type: boolean
+          description: |
+            (zernio) Se a Zernio não puder ser consultada ao salvar, salvar com `header_document: null` exige
+            `true` aqui (senão `422 HEADER_DOCUMENT_UNVERIFIED`).
+        evolution_instance_id:
+          type: string
+          format: uuid
+          description: (evolution) Instância Evolution API (não oficial) da conta, cadastrada no Disparador.
+        mensagem_modo:
+          type: string
+          enum: [texto_sgp, personalizada]
+          description: (evolution) `texto_sgp` envia o texto do SGP como veio; `personalizada` usa `mensagem_texto`.
+        mensagem_texto:
+          type: string
+          maxLength: 2000
+          description: |
+            (evolution, se personalizada) Placeholders aceitos: `{nome}` `{vencimento}` `{valor}` `{link_cobranca}`
+            `{boleto_pdf}` `{telefone}` `{id_cobranca}`. Qualquer outro `{campo}` é recusado.
+        enviar_pdf:
+          type: boolean
+          default: false
+          description: (evolution) Envia também o PDF do boleto.
+
+    RegraSgp:
+      type: object
+      required: [id, name, canal, active, url, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        canal:
+          type: string
+          enum: [zernio, evolution]
+        zernio_account_id:
+          type: [string, 'null']
+        template_name:
+          type: [string, 'null']
+        template_language:
+          type: [string, 'null']
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampoSgp'
+        header_document:
+          type: [string, 'null']
+          enum: [boleto_pdf, null]
+        evolution_instance_id:
+          type: [string, 'null']
+          format: uuid
+        mensagem_modo:
+          type: [string, 'null']
+          enum: [texto_sgp, personalizada, null]
+        mensagem_texto:
+          type: [string, 'null']
+        enviar_pdf:
+          type: boolean
+        register_in_evocrm:
+          type: boolean
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        url:
+          type: string
+          format: uri
+          description: URL para colar no SGP.
+
+    ConfigSgp:
+      type: object
+      description: Configuração pronta do gateway HTTP genérico do SGP.
+      properties:
+        url:
+          type: string
+          format: uri
+        do_post:
+          type: integer
+          const: 1
+        request_json:
+          type: integer
+          const: 1
+        timeout:
+          type: integer
+          const: 60
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        set_to:
+          type: string
+          const: number
+        set_msg:
+          type: string
+          const: text
+        delay:
+          type: integer
+
+    RegraSgpSalvaResposta:
+      type: object
+      required: [ok, data, warnings]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        data:
+          allOf:
+            - $ref: '#/components/schemas/RegraSgp'
+            - type: object
+              properties:
+                sgp_config:
+                  $ref: '#/components/schemas/ConfigSgp'
+        warnings:
+          type: array
+          items:
+            type: string
+
+  responses:
+    JsonInvalido:
+      description: Corpo ausente ou não é um objeto JSON.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: INVALID_JSON
+              message: Body inválido.
+    ChaveProvisionamentoInvalida:
+      description: |
+        `MISSING_API_KEY` (header `X-API-Key` ausente) ou `INVALID_API_KEY` (chave inválida, revogada ou de
+        outro escopo, como `fc_sgp_`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          examples:
+            invalida:
+              summary: Chave inválida
+              value:
+                ok: false
+                error:
+                  code: INVALID_API_KEY
+                  message: API Key inválida ou ausente.
+            ausente:
+              summary: Header ausente
+              value:
+                ok: false
+                error:
+                  code: MISSING_API_KEY
+                  message: API Key inválida ou ausente.
+    RevendaExigida:
+      description: O tenant da chave não tem plano de revenda ativo.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: RESELLER_REQUIRED
+              message: Provisionamento disponível apenas para revendedores.
+    RevendaIndisponivel:
+      description: Não foi possível conferir o plano de revenda agora. Tente novamente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: RESELLER_CHECK_UNAVAILABLE
+              message: Não foi possível verificar o plano de revenda agora. Tente novamente.
+    FalhaGravacao:
+      description: |
+        Falha temporária: `DB_ERROR` (gravação/leitura) ou `RESELLER_CHECK_UNAVAILABLE`. Reenvie a requisição.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: DB_ERROR
+              message: Erro ao gravar. Tente novamente.
+    ErroBanco:
+      description: Erro ao consultar. Tente novamente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: DB_ERROR
+              message: Erro ao listar sub-tenants. Tente novamente.
+    SubTenantNaoEncontrado:
+      description: Sub-tenant inexistente, de outro revendedor ou id que não é UUID.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: NOT_FOUND
+              message: Sub-tenant não encontrado.
+    ChaveSgpInvalida:
+      description: Chave ausente, inválida, revogada ou de outro escopo (ex.:`fc_live_`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: INVALID_API_KEY
+              message: API Key inválida ou ausente.
+    ContaSuspensa:
+      description: Conta suspensa por pendência de pagamento.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: TENANT_SUSPENDED
+              message: Conta suspensa por pendência de pagamento.
+    ModuloForaDoPlano:
+      description: |
+        `MODULE_NOT_ENABLED` (módulo Zernio fora do plano). Pela sessão do app também `FORBIDDEN_ROLE`
+        (usuário não é admin/owner) ou `NO_TENANT`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: MODULE_NOT_ENABLED
+              message: O módulo Zernio não está liberado no plano desta conta.
+    SemSessao:
+      description: Sem sessão no app (requisição sem cookie de sessão de um usuário logado).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: UNAUTHORIZED
+              message: Não autenticado.
+    ApenasSessao:
+      description: |
+        `API_KEY_NOT_ALLOWED` (a requisição trouxe uma API Key; só sessão é aceita), `FORBIDDEN_ROLE`
+        (usuário não é admin/owner), `NO_TENANT` ou `MODULE_NOT_ENABLED` (módulo Zernio fora do plano).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          examples:
+            chave:
+              summary: API Key não aceita
+              value:
+                ok: false
+                error:
+                  code: API_KEY_NOT_ALLOWED
+                  message: A chave do SGP não acessa este recurso. Use a tela Avisos do SGP logado como administrador.
+            papel:
+              summary: Usuário sem papel de administrador
+              value:
+                ok: false
+                error:
+                  code: FORBIDDEN_ROLE
+                  message: Apenas administradores podem fazer isso.
+    IndisponivelSessao:
+      description: Falha temporária (`UNAVAILABLE` ou `MODULE_CHECK_FAILED`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: UNAVAILABLE
+              message: Não foi possível listar os envios agora.
+    RegraNaoEncontrada:
+      description: Regra inexistente ou de outra conta.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: GATEWAY_NOT_FOUND
+              message: Regra de envio SGP não encontrada.
+    RegraConflito:
+      description: |
+        | Código | Quando |
+        |---|---|
+        | `LIMIT_REACHED` | Conta já tem 50 regras (só no POST) |
+        | `TEMPLATE_NOT_APPROVED` | Zernio: modelo aprovado (nome + idioma) não encontrado na conta |
+        | `INSTANCE_DISCONNECTED` | Evolution: instância desconectada ao salvar uma regra ativa (numa regra inativa vira warning) |
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: LIMIT_REACHED
+              message: Limite de 50 regras de envio por conta.
+    RegraInvalida:
+      description: |
+        | Código | Quando |
+        |---|---|
+        | `VALIDATION_ERROR` | Campo inválido ou ausente; `error.field` indica qual. PATCH sem nenhum campo: "Nada para alterar" |
+        | `HEADER_DOCUMENT_REQUIRED` | Zernio: modelo com documento no topo e `header_document` diferente de `"boleto_pdf"` |
+        | `HEADER_DOCUMENT_UNVERIFIED` | Zernio: modelo não pôde ser conferido e faltou `header_document_confirmed_none: true` |
+        | `INSTANCE_NOT_FOUND` | Evolution: instância não encontrada nesta conta |
+        | `INSTANCE_NOT_ALLOWED` | Evolution: a instância escolhida não é do tipo Evolution (não oficial) |
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: VALIDATION_ERROR
+              message: 'Campo(s) desconhecido(s) na mensagem: {cpf}. Use {nome} {vencimento} {valor} {link_cobranca} {boleto_pdf} {telefone} {id_cobranca}'
+              field: mensagem_texto
+    RegraErroInterno:
+      description: Não foi possível salvar ou excluir a regra.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            ok: false
+            error:
+              code: INTERNAL
+              message: Não foi possível salvar a regra.
