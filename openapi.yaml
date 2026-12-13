@@ -25,9 +25,9 @@ info:
        Guarde o token com segurança: ele não será exibido novamente após ser gerado.
     2. **Faça sua primeira chamada.** Envie a API Key no header `X-API-Key`. Teste com
        `GET /api/v1/provisioning/sub-tenants` para listar os clientes existentes.
-    3. **Experimente aqui mesmo.** Em cada endpoint, o botão **Experimentar** (Test Request) envia a requisição
-       real, direto do seu navegador para `https://app.kemsolucoes.com.br`. A chave digitada não é salva
-       pela documentação e não passa por nenhum servidor intermediário.
+    3. **Use os exemplos de requisição.** Cada endpoint traz exemplos de requisição prontos (cURL,
+       JavaScript e Python) e exemplos de resposta. Copie o exemplo, troque a chave fictícia pela sua e
+       rode no seu servidor. Esta documentação é só de leitura: ela não envia requisições.
 
     Cada tenant (ISP/revendedor) tem suas próprias API Keys. Sub-tenants criados via API são
     vinculados automaticamente ao seu tenant e a um grupo de usuários com os módulos do plano.
@@ -70,8 +70,8 @@ info:
     `401 MISSING_API_KEY`; com uma chave inválida, revogada ou de outro escopo, `401 INVALID_API_KEY`.
 
     > **Nunca exponha sua API Key em código que roda no navegador do usuário final.** Use-a sempre no
-    > servidor (backend próprio, automação server-side). Para testar pelo botão Experimentar desta página,
-    > prefira uma chave de teste e revogue-a depois.
+    > servidor (backend próprio, automação server-side). Para rodar os exemplos de requisição pela
+    > primeira vez, prefira uma chave de teste e revogue-a depois.
 
     ## Como gerar uma API Key
 
@@ -236,7 +236,7 @@ tags:
       > A chave `fc_sgp_` fica guardada no SGP, um sistema de terceiro. Por isso ela só envia avisos e consulta
       > um envio pelo `send_id` (sempre com telefone mascarado). Regras de envio e a lista de envios exigem
       > **sessão de administrador logado no KemOS**; com uma API Key esses endpoints respondem
-      > `403 API_KEY_NOT_ALLOWED`. Por isso eles **não funcionam pelo botão Experimentar** desta página.
+      > `403 API_KEY_NOT_ALLOWED`. Por isso eles **não funcionam com API Key** (nem nos exemplos de requisição).
 
       ## Configurando no SGP
 
@@ -361,7 +361,7 @@ tags:
       As regras de envio (gateways) definem por onde e como cada aviso do SGP é enviado. São gerenciadas na
       tela **Avisos do SGP pelo WhatsApp** e por estes endpoints.
 
-      > **Requer sessão no app: não funciona pelo Experimentar.** Estes endpoints exigem sessão de
+      > **Requer sessão no app: não funciona com API Key.** Estes endpoints exigem sessão de
       > administrador (owner/admin) logado no KemOS. A chave `fc_sgp_` (ou qualquer API Key) é recusada com
       > `403 API_KEY_NOT_ALLOWED`. Estão documentados para referência da tela do painel.
 
@@ -1119,7 +1119,7 @@ paths:
       tags: [Avisos do SGP]
       summary: Listar envios (requer sessão no app)
       description: |
-        > **Requer sessão no app: não funciona pelo Experimentar.** Exige sessão de administrador
+        > **Requer sessão no app: não funciona com API Key.** Exige sessão de administrador
         > (owner/admin) logado no KemOS. Com API Key a resposta é `403 API_KEY_NOT_ALLOWED`.
 
         Lista os envios mais recentes da conta (mais novos primeiro), com telefone mascarado. Usado pela tela
@@ -1208,7 +1208,7 @@ paths:
       tags: [Regras de envio (SGP)]
       summary: Listar regras (requer sessão no app)
       description: |
-        > **Requer sessão no app: não funciona pelo Experimentar.**
+        > **Requer sessão no app: não funciona com API Key.**
 
         Lista as regras de envio da conta (mais antigas primeiro), cada uma com a `url` pronta para o SGP.
       security: []
@@ -1266,7 +1266,7 @@ paths:
       tags: [Regras de envio (SGP)]
       summary: Criar regra (requer sessão no app)
       description: |
-        > **Requer sessão no app: não funciona pelo Experimentar.**
+        > **Requer sessão no app: não funciona com API Key.**
 
         Cria uma regra de envio. O `canal` (padrão `zernio`) decide os campos obrigatórios:
 
@@ -1373,7 +1373,7 @@ paths:
       tags: [Regras de envio (SGP)]
       summary: Alterar regra (requer sessão no app)
       description: |
-        > **Requer sessão no app: não funciona pelo Experimentar.**
+        > **Requer sessão no app: não funciona com API Key.**
 
         Altera só os campos enviados (inclusive o canal). A regra final é conferida por canal: trocar para
         `zernio` exige conta e modelo; `evolution` confere a instância. Responde no mesmo formato do POST.
@@ -1417,7 +1417,7 @@ paths:
       tags: [Regras de envio (SGP)]
       summary: Excluir regra (requer sessão no app)
       description: |
-        > **Requer sessão no app: não funciona pelo Experimentar.**
+        > **Requer sessão no app: não funciona com API Key.**
 
         Exclui a regra. O histórico de envios é mantido (com `gateway_id` nulo).
       security: []
